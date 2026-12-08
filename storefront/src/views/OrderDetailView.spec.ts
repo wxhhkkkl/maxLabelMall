@@ -720,13 +720,13 @@ describe('OrderDetailView —— 微信公众号 JSAPI 支付（wx_pub）', () =
     expect(w.find('[data-channel="wx_pub"]').exists()).toBe(false)
   })
 
-  it('微信内渲染 wx_pub，且文案与扫码渠道区分开', async () => {
+  it('微信内渲染 wx_pub，文案只显示「微信支付」', async () => {
     setUa(UA_WECHAT)
     listEnabledChannelCodes.mockResolvedValue(['wx_pub'])
     const w = await mountDetail()
     const btn = w.find('[data-channel="wx_pub"]')
     expect(btn.exists()).toBe(true)
-    expect(btn.text()).toContain('微信支付（公众号）')
+    expect(btn.text()).toContain('微信支付')
     expect(btn.classes()).not.toContain('is-disabled')
   })
 

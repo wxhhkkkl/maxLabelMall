@@ -60,6 +60,8 @@ public class AgentOrderServiceImpl implements AgentOrderService {
     private ProductSpuApi productSpuApi;
     @Resource
     private PayOrderApi payOrderApi;
+    @Resource
+    private AgentPayLinkService agentPayLinkService;
 
     @Override
     public AppTradeOrderSettlementRespVO settlement(AdminAgentOrderSettlementReqVO reqVO) {
@@ -74,6 +76,11 @@ public class AgentOrderServiceImpl implements AgentOrderService {
 
     @Override
     public TradeOrderCreateRespVO create(Long operatorUserId, AdminAgentOrderCreateReqVO reqVO) {
+        boolean payLink = Boolean.TRUE.equals(reqVO.getPayLink());
+        // 051：支付链接只服务在线支付，对公转账不能生成
+        if (payLink && PayChannelEnum.OFFLINE.getCode().equals(reqVO.getPayChannelCode())) {
+            throw exception(AGENT_ORDER_PAY_LINK_OFFLINE_CONFLICT);
+        }
         validateCustomer(reqVO.getUserId());
         validateProducts(reqVO.getItems().stream().map(AdminAgentOrderCreateReqVO.Item::getSkuId)
                 .collect(Collectors.toList()));
@@ -81,6 +88,11 @@ public class AgentOrderServiceImpl implements AgentOrderService {
         AppTradeOrderSettlementRespVO settlement = tradeOrderUpdateService.settlementOrder(
                 reqVO.getUserId(), buildSettlementReq(reqVO));
         validateAddress(settlement);
+        // 051：0 元订单没有支付单，生成链接没有意义 —— 在落库前拒绝
+        if (payLink && (settlement.getPrice() == null || settlement.getPrice().getPayPrice() == null
+                || settlement.getPrice().getPayPrice() <= 0)) {
+            throw exception(AGENT_ORDER_PAY_LINK_AMOUNT_ZERO);
+        }
         // 2. 构建 C 端创建请求：券/积分强制关闭，金额完全由服务端重算
         AppTradeOrderCreateReqVO createReqVO = new AppTradeOrderCreateReqVO();
         createReqVO.setItems(buildCreateItems(reqVO));
@@ -95,10 +107,13 @@ public class AgentOrderServiceImpl implements AgentOrderService {
         // 3. 创建订单（写 agent_user_id + 来源 40 + ADMIN_AGENT_CREATE 日志）
         TradeOrderDO order = tradeOrderUpdateService.createOrderByAdmin(
                 operatorUserId, reqVO.getUserId(), createReqVO);
+        // 4. 051：按需生成微信支付链接（令牌落库，链接直接发给客户）
+        String agentPayLink = payLink ? agentPayLinkService.createPayLink(order) : null;
         return new TradeOrderCreateRespVO().setOrderId(order.getId())
                 .setPayOrderId(order.getPayOrderId())
                 .setPayPrice(order.getPayPrice())
-                .setOrderStatus(order.getStatus());
+                .setOrderStatus(order.getStatus())
+                .setAgentPayLink(agentPayLink);
     }
 
     @Override

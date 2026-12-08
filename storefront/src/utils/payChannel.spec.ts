@@ -72,11 +72,11 @@ describe('buildChannelOptions —— 按运行环境过滤', () => {
     expect(opts.find((o) => o.code === 'wx_native')).toBeUndefined()
   })
 
-  it('微信内 wx_pub 启用时可选，文案与扫码渠道区分开', () => {
+  it('微信内 wx_pub 启用时可选，文案只显示「微信支付」', () => {
     const opts = buildChannelOptions(['wx_pub'], true)
     expect(opts.find((o) => o.code === 'wx_pub')).toEqual({
       code: 'wx_pub',
-      label: '微信支付（公众号）',
+      label: '微信支付',
       enabled: true,
       comingSoon: false,
     })

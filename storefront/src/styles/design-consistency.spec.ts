@@ -69,6 +69,8 @@ const NEW_PAGE_VIEWS = [
   'MembershipView',
   'EnterpriseCenterView',
   'EnterprisePlanView',
+  // 051：代客订单微信支付链接页（公开页面，无设计稿）
+  'AgentPayView',
 ]
 
 /**

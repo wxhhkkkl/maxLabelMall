@@ -59,6 +59,8 @@ public class AgentOrderServiceTest extends BaseMockitoUnitTest {
     private ProductSpuApi productSpuApi;
     @Mock
     private PayOrderApi payOrderApi;
+    @Mock
+    private AgentPayLinkService agentPayLinkService;
 
     @Test
     void customerNotFound() {
@@ -132,6 +134,76 @@ public class AgentOrderServiceTest extends BaseMockitoUnitTest {
         assertEquals(123L, resp.getOrderId());
         assertEquals(987L, resp.getPayOrderId());
         assertEquals(2600, resp.getPayPrice());
+    }
+
+    @Test
+    void createPayLinkReturnsLinkAndStoresToken() {
+        when(memberUserApi.getUser(1L)).thenReturn(CommonResult.success(user(1L, CommonStatusEnum.ENABLE.getStatus())));
+        when(productSkuApi.getSkuMap(any())).thenReturn(Map.of(11L, sku(11L, 5L)));
+        when(productSpuApi.getSpuMap(any())).thenReturn(Map.of(5L, spu(5L, List.of(1))));
+        when(tradeOrderUpdateService.settlementOrder(anyLong(), any())).thenReturn(settlementWithPrice(2600));
+        TradeOrderDO order = TradeOrderDO.builder().id(123L).payPrice(2600).status(0).payOrderId(987L).build();
+        when(tradeOrderUpdateService.createOrderByAdmin(anyLong(), anyLong(), any())).thenReturn(order);
+        when(agentPayLinkService.createPayLink(order)).thenReturn("https://mall/agent-pay?token=abc");
+
+        AdminAgentOrderCreateReqVO reqVO = new AdminAgentOrderCreateReqVO();
+        reqVO.setUserId(1L);
+        reqVO.setItems(List.of(createItem(11L, 1)));
+        reqVO.setPayLink(true);
+        TradeOrderCreateRespVO resp = agentOrderService.create(9L, reqVO);
+
+        assertEquals("https://mall/agent-pay?token=abc", resp.getAgentPayLink());
+        verify(agentPayLinkService).createPayLink(order);
+    }
+
+    @Test
+    void createWithoutPayLinkDoesNotGenerateLink() {
+        when(memberUserApi.getUser(1L)).thenReturn(CommonResult.success(user(1L, CommonStatusEnum.ENABLE.getStatus())));
+        when(productSkuApi.getSkuMap(any())).thenReturn(Map.of(11L, sku(11L, 5L)));
+        when(productSpuApi.getSpuMap(any())).thenReturn(Map.of(5L, spu(5L, List.of(1))));
+        when(tradeOrderUpdateService.settlementOrder(anyLong(), any())).thenReturn(settlementWithPrice(2600));
+        TradeOrderDO order = TradeOrderDO.builder().id(123L).payPrice(2600).status(0).payOrderId(987L).build();
+        when(tradeOrderUpdateService.createOrderByAdmin(anyLong(), anyLong(), any())).thenReturn(order);
+
+        AdminAgentOrderCreateReqVO reqVO = new AdminAgentOrderCreateReqVO();
+        reqVO.setUserId(1L);
+        reqVO.setItems(List.of(createItem(11L, 1)));
+        TradeOrderCreateRespVO resp = agentOrderService.create(9L, reqVO);
+
+        assertNull(resp.getAgentPayLink());
+        verify(agentPayLinkService, never()).createPayLink(any());
+    }
+
+    @Test
+    void createPayLinkRejectsOfflineOrder() {
+        AdminAgentOrderCreateReqVO reqVO = new AdminAgentOrderCreateReqVO();
+        reqVO.setUserId(1L);
+        reqVO.setItems(List.of(createItem(11L, 1)));
+        reqVO.setPayChannelCode("offline");
+        reqVO.setPayLink(true);
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> agentOrderService.create(9L, reqVO));
+        assertEquals(AGENT_ORDER_PAY_LINK_OFFLINE_CONFLICT.getCode(), exception.getCode());
+        verify(tradeOrderUpdateService, never()).createOrderByAdmin(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void createPayLinkRejectsZeroAmount() {
+        when(memberUserApi.getUser(1L)).thenReturn(CommonResult.success(user(1L, CommonStatusEnum.ENABLE.getStatus())));
+        when(productSkuApi.getSkuMap(any())).thenReturn(Map.of(11L, sku(11L, 5L)));
+        when(productSpuApi.getSpuMap(any())).thenReturn(Map.of(5L, spu(5L, List.of(1))));
+        when(tradeOrderUpdateService.settlementOrder(anyLong(), any())).thenReturn(settlementWithPrice(0));
+
+        AdminAgentOrderCreateReqVO reqVO = new AdminAgentOrderCreateReqVO();
+        reqVO.setUserId(1L);
+        reqVO.setItems(List.of(createItem(11L, 1)));
+        reqVO.setPayLink(true);
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> agentOrderService.create(9L, reqVO));
+        assertEquals(AGENT_ORDER_PAY_LINK_AMOUNT_ZERO.getCode(), exception.getCode());
+        verify(tradeOrderUpdateService, never()).createOrderByAdmin(anyLong(), anyLong(), any());
     }
 
     @Test
@@ -300,6 +372,15 @@ public class AgentOrderServiceTest extends BaseMockitoUnitTest {
         spu.setId(id);
         spu.setDeliveryTypes(deliveryTypes);
         return spu;
+    }
+
+    private static AppTradeOrderSettlementRespVO settlementWithPrice(Integer payPrice) {
+        // 虚拟商品：不要求收货地址，便于只钉价格相关逻辑
+        AppTradeOrderSettlementRespVO resp = settlement(3, null);
+        AppTradeOrderSettlementRespVO.Price price = new AppTradeOrderSettlementRespVO.Price();
+        price.setPayPrice(payPrice);
+        resp.setPrice(price);
+        return resp;
     }
 
     private static AppTradeOrderSettlementRespVO settlement(Integer deliveryType, Long addressId) {

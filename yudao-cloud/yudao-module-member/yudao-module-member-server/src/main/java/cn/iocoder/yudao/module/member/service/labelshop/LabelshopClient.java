@@ -50,6 +50,14 @@ public class LabelshopClient {
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /**
+     * OSS V1 签名用的 Date 必须是 RFC 1123 且日期补零（dd）；
+     * {@link DateTimeFormatter#RFC_1123_DATE_TIME} 会输出「8 Dec」，OSS 直接 403
+     * （AccessDenied: OSS authentication requires a valid Date）。
+     */
+    private static final DateTimeFormatter OSS_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US);
+
     private final LabelshopImportProperties properties;
     private final LabelshopHttp http;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -209,7 +217,7 @@ public class LabelshopClient {
      */
     public byte[] getOssObject(LabelshopSts sts, String bucket, String key) {
         String endpoint = StrUtil.blankToDefault(sts.getBucketEndpoint(), "oss-cn-beijing.aliyuncs.com");
-        String date = DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC));
+        String date = OSS_DATE_FORMAT.format(ZonedDateTime.now(ZoneOffset.UTC));
         String canonical = "x-oss-security-token:" + sts.getSecurityToken()
                 + "\n/" + bucket + "/" + key;
         String toSign = "GET\n\n\n" + date + "\n" + canonical;
@@ -223,6 +231,8 @@ public class LabelshopClient {
         String url = "https://" + bucket + "." + endpoint + "/" + encodePath(key);
         LabelshopHttp.Result result = http.get(url, headers);
         if (result.status() != 200) {
+            log.warn("LabelShop OSS GET HTTP {} url={} body={}", result.status(), url,
+                    snippet(result.body()));
             throw new LabelshopTemplateException("OSS JSON HTTP " + result.status());
         }
         return result.bytes();

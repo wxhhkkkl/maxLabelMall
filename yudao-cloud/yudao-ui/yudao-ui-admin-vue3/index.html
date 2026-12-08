@@ -1,7 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  禁止浏览器翻译整站：Chromium（Chrome / Edge）的自动翻译会在运行时改写 DOM
+  （替换/包裹文本节点），富文本编辑器（wangEditor）按节点引用做增量 patch，
+  一旦 DOM 被翻译器改过，插入图片等操作会抛
+  `removeChild: The node to be removed is not a child of this node`。
+  以前这里还错写成 lang="en"，中文界面会被 Edge 判定为英文页并自动翻译，更容易触发。
+-->
+<html lang="zh-CN" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
     <link rel="icon" href="/favicon.ico" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

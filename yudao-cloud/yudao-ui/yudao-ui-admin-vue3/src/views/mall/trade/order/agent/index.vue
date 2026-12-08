@@ -92,6 +92,7 @@
           <el-radio-group v-model="paymentMode">
             <el-radio value="wx_native">微信扫码</el-radio>
             <el-radio value="alipay_pc">支付宝扫码</el-radio>
+            <el-radio value="wx_pub_link">微信支付（发链接）</el-radio>
             <el-radio value="offline" :disabled="!settlement.offlinePayEnabled">
               对公转账{{ settlement.offlinePayEnabled ? '（待收款）' : '（未开启）' }}
             </el-radio>
@@ -132,6 +133,24 @@
       </el-link>
       <p class="mt-10px text-sm text-gray-500">客户完成支付后，订单会自动进入待发货</p>
       <el-button class="mt-10px" @click="stopPolling">关闭</el-button>
+    </div>
+  </Dialog>
+
+  <!-- 051 微信支付链接（发给客户在微信内打开支付） -->
+  <Dialog v-model="payLinkDialogVisible" title="微信支付链接" width="560px" append-to-body>
+    <div>
+      <p class="mb-10px text-sm text-gray-500">
+        把下面的链接发给客户，客户在微信中打开后即可完成支付；拿到链接的任何人可支付。
+      </p>
+      <el-input :model-value="payLink" readonly>
+        <template #append>
+          <el-button @click="copyPayLink">复制链接</el-button>
+        </template>
+      </el-input>
+      <p class="mt-10px text-sm text-gray-500">客户完成支付后，订单会自动进入待发货</p>
+      <div class="mt-10px text-right">
+        <el-button @click="closePayLinkDialog">关 闭</el-button>
+      </div>
     </div>
   </Dialog>
 </template>
@@ -202,6 +221,10 @@ const payDisplayContent = ref('')
 // 已创建但还没付成功的订单：页面内重试支付时复用，避免重复下单（Q130）
 const createdOrderId = ref<number>()
 const createdKey = ref('')
+// 051：微信支付链接（服务端随订单创建返回，重试时复用）
+const createdPayLink = ref('')
+const payLink = ref('')
+const payLinkDialogVisible = ref(false)
 let pollTimer: ReturnType<typeof setInterval> | undefined
 
 const currentKey = () =>
@@ -224,6 +247,9 @@ const onCustomerSelected = (user: { id: number; nickname?: string; mobile?: stri
   paymentMode.value = undefined
   createdOrderId.value = undefined
   createdKey.value = ''
+  createdPayLink.value = ''
+  payLink.value = ''
+  payLinkDialogVisible.value = false
   // 换客户：发票信息属于上一笔，清掉避免带错
   invoiceEnabled.value = false
   invoiceForm.value = emptyInvoice()
@@ -295,6 +321,10 @@ const submit = async () => {
     // 已创建过且参数没变：页面内重试支付，绝不重复下单（Q130）
     if (paymentMode.value !== 'offline' && createdOrderId.value
         && createdKey.value === currentKey()) {
+      if (paymentMode.value === 'wx_pub_link') {
+        reopenPayLink(createdOrderId.value)
+        return
+      }
       await payCreatedOrder(createdOrderId.value)
       return
     }
@@ -314,6 +344,18 @@ const submit = async () => {
       goDetail(createResp.orderId)
       return
     }
+    // 051 微信支付链接：链接随订单创建返回，展示给运营复制发送
+    if (paymentMode.value === 'wx_pub_link') {
+      createdOrderId.value = createResp.orderId
+      createdKey.value = currentKey()
+      createdPayLink.value = createResp.agentPayLink || ''
+      if (!createdPayLink.value) {
+        message.error('支付链接生成失败，请重试')
+        return
+      }
+      reopenPayLink(createResp.orderId)
+      return
+    }
     createdOrderId.value = createResp.orderId
     createdKey.value = currentKey()
     await payCreatedOrder(createResp.orderId)
@@ -321,6 +363,33 @@ const submit = async () => {
     message.error((e as { message?: string })?.message || '创建订单失败')
   } finally {
     submitting.value = false
+  }
+}
+
+/** 051 打开/重开支付链接弹窗，并轮询订单支付状态 */
+const reopenPayLink = (orderId: number) => {
+  payLink.value = createdPayLink.value
+  payLinkDialogVisible.value = true
+  startPolling(orderId)
+}
+
+const closePayLinkDialog = () => {
+  payLinkDialogVisible.value = false
+  stopPolling()
+}
+
+const copyPayLink = async () => {
+  if (!payLink.value) {
+    return
+  }
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('clipboard unavailable')
+    }
+    await navigator.clipboard.writeText(payLink.value)
+    message.success('链接已复制')
+  } catch {
+    message.error('复制失败，请手动选中链接复制')
   }
 }
 
@@ -356,6 +425,7 @@ const startPolling = (orderId: number) => {
       if (action === 'closed') {
         stopPolling()
         payDialogVisible.value = false
+        payLinkDialogVisible.value = false
         message.warning('订单已关闭，请重新下单')
       }
     } catch {

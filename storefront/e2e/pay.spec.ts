@@ -82,7 +82,7 @@ test.describe('US5 支付闭环', () => {
     await expect(page.locator('.order-card').first().locator('.ml-pill')).toHaveText('待发货')
   })
 
-  test('桌面浏览器不给「微信支付（公众号）」入口（wx_pub 只能在微信内跑）', async ({ page }) => {
+  test('桌面浏览器不给 wx_pub「微信支付」入口（只能在微信内跑）', async ({ page }) => {
     const mobile = testMobile()
     await page.goto('/')
     await smsLogin(page, mobile)

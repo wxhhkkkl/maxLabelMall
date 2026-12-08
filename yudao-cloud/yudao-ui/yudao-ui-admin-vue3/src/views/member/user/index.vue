@@ -77,6 +77,9 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
+        <el-button v-hasPermi="['member:user:update']" type="primary" @click="openCreateForm">
+          添加会员
+        </el-button>
         <el-button v-hasPermi="['promotion:coupon:send']" @click="openCoupon">发送优惠券</el-button>
       </el-form-item>
     </el-form>
@@ -195,6 +198,8 @@
 
   <!-- 表单弹窗：添加/修改 -->
   <UserForm ref="formRef" @success="getList" />
+  <!-- 添加会员弹窗：后台代客户注册 -->
+  <UserCreateForm ref="createFormRef" @success="getList" />
   <!-- 修改用户等级弹窗 -->
   <UserLevelUpdateForm ref="updateLevelFormRef" @success="getList" />
   <!-- 修改用户积分弹窗 -->
@@ -209,6 +214,7 @@ import { dateFormatter, dateFormatter2 } from '@/utils/formatTime'
 import * as UserApi from '@/api/member/user'
 import { DICT_TYPE } from '@/utils/dict'
 import UserForm from './UserForm.vue'
+import UserCreateForm from './components/UserCreateForm.vue'
 import MemberTagSelect from '@/views/member/tag/components/MemberTagSelect.vue'
 import MemberLevelSelect from '@/views/member/level/components/MemberLevelSelect.vue'
 import MemberGroupSelect from '@/views/member/group/components/MemberGroupSelect.vue'
@@ -277,6 +283,12 @@ const openDetail = (id: number) => {
 const formRef = ref()
 const openForm = (type: string, id?: number) => {
   formRef.value.open(type, id)
+}
+
+/** 添加会员：后台代客户注册 */
+const createFormRef = ref()
+const openCreateForm = () => {
+  createFormRef.value.open()
 }
 
 /** 表格选中事件 */

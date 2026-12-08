@@ -78,6 +78,14 @@ public class TradeOrderDO extends BaseDO {
      */
     private Long agentUserId;
     /**
+     * 代客订单「微信支付链接」令牌；NULL = 没有支付链接
+     *
+     * 只在代客下单页创建订单时生成（所有者 2026-12-03 拍板：仅该页可生成）。
+     * 链接打开后无需登录，拿到链接的任何人可支付；令牌因此是**不可枚举的随机串**。
+     * 失效只看订单状态与支付超时，不单独存过期时间。
+     */
+    private String agentPayToken;
+    /**
      * 用户 IP
      */
     private String userIp;

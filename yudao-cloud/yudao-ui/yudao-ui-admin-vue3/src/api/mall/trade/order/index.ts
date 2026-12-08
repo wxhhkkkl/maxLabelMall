@@ -421,6 +421,8 @@ export interface AgentCreateReq extends AgentSettlementReq {
   userRemark?: string
   /** 不传 = 在线支付；offline = 对公转账 */
   payChannelCode?: string | null
+  /** 051：是否生成微信支付链接（仅在线支付、应付 > 0） */
+  payLink?: boolean
   /** 开票申请（023）：不传 = 不开票 */
   invoice?: InvoiceApplyFields
 }
@@ -430,6 +432,8 @@ export interface AgentCreateResp {
   payOrderId?: number | null
   payPrice: number
   orderStatus: number
+  /** 051：微信支付链接（仅 payLink=true 时返回） */
+  agentPayLink?: string | null
 }
 
 export interface AgentPayReq {

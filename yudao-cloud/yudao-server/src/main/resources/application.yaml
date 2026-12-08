@@ -372,6 +372,8 @@ yudao:
       receive-expire-time: 14d # 收货的过期时间
       comment-expire-time: 7d # 评论的过期时间
       status-sync-to-wxa-enable: true # 是否同步订单状态到微信小程序
+      # 051 代客订单微信支付链接的前端站点地址（须与公众号「网页授权域名」一致）
+      agent-pay-link-base-url: https://new.yuwangchenfa.com
     express:
       client: kd_100
       kd-niao:

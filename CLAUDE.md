@@ -130,6 +130,19 @@ specs/019-product-browse-level/plan.md
 - C 端商品详情「规格与库存」标签显示「商品编码：xxx」，没填不渲染（文案不叫“内部”）
 - 纯展示字段，不参与搜索与下单
 
+📌 **2026-12-03 代客订单微信支付链接（051）**：先执行 `sql/mysql/051-agent-pay-link.sql`
+（`trade_order.agent_pay_token` + 唯一索引）→ 再发后端 → 最后发管理端 / 门面站。
+- 入口：代客下单页支付方式新增「微信支付（发链接）」；创建订单时生成令牌，弹窗复制链接。
+  **仅代客下单页可生成**（沿用 017 Q130），后台订单详情不提供补生成
+- 客户打开 `https://new.yuwangchenfa.com/agent-pay?token=xxx`，**无需登录**，
+  拿到链接的任何人可支付（所有者 2026-12-03 拍板）；经公众号网页授权取 openid 后走
+  `wx_pub` JSAPI，只能微信内支付
+- 后端公开接口 `/app-api/trade/order/agent-pay-link/{get,submit}`（`@PermitAll`，令牌裁决权限，
+  详情不返回客户隐私）；权限复用 `trade:order:agent-create`，无新权限点
+- 配置 `yudao.trade.order.agent-pay-link-base-url`（默认 `https://new.yuwangchenfa.com`），
+  域名须与公众号「网页授权域名」一致；pay 应用须启用 `wx_pub` 渠道，且与公众号同一 appId
+- 回滚：三端回退 + `DROP INDEX uk_agent_pay_token` / `DROP COLUMN agent_pay_token`
+
 上一个特性（018 LabelShop 模板导入：后台按来源白名单迁移模板）：
 - specs/018-labelshop-template-import/{spec,plan,research,data-model,tasks,quickstart}.md
 - specs/018-labelshop-template-import/contracts/{admin-api,labelshop-upstream}.md

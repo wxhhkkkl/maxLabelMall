@@ -184,6 +184,11 @@ public interface ErrorCodeConstants {
     ErrorCode AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER = new ErrorCode(1_011_012_008, "仅代客订单可由运营代客户发起售后");
     ErrorCode AGENT_ORDER_CUSTOMIZATION_NOT_SUPPORTED = new ErrorCode(1_011_012_009, "印刷定制商品不支持代客下单，请让客户在 C 端使用定制向导");
     ErrorCode AGENT_ORDER_ADDRESS_REQUIRED = new ErrorCode(1_011_012_010, "请选择客户的收货地址；客户没有地址时，请先在 C 端添加");
+    ErrorCode AGENT_ORDER_PAY_LINK_INVALID = new ErrorCode(1_011_012_011, "支付链接无效或已失效");
+    ErrorCode AGENT_ORDER_PAY_LINK_AUTH_FAIL = new ErrorCode(1_011_012_012, "微信授权失败，请重新打开链接");
+    ErrorCode AGENT_ORDER_PAY_LINK_STATUS_INVALID = new ErrorCode(1_011_012_013, "订单当前状态不可支付");
+    ErrorCode AGENT_ORDER_PAY_LINK_AMOUNT_ZERO = new ErrorCode(1_011_012_014, "订单应付金额为 0，无需生成支付链接");
+    ErrorCode AGENT_ORDER_PAY_LINK_OFFLINE_CONFLICT = new ErrorCode(1_011_012_015, "对公转账订单不能生成微信支付链接");
 
     // ========== 客户服务 1-011-013-000 ==========
     ErrorCode CUSTOMER_SERVICE_TICKET_NOT_EXISTS = new ErrorCode(1_011_013_000, "工单不存在");

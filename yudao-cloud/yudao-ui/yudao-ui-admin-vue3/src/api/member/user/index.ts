@@ -27,6 +27,13 @@ export interface UserVO {
   experience?: number | null
 }
 
+export interface UserCreateReqVO {
+  nickname: string
+  mobile: string
+  company?: string
+  password: string
+}
+
 export interface UserLevelUpdateReqVO {
   id: number
   levelId: number
@@ -46,6 +53,11 @@ export const getUserPage = async (params) => {
 // 查询会员用户详情
 export const getUser = async (id: number) => {
   return await request.get<UserVO>({ url: `/member/user/get?id=` + id })
+}
+
+// 创建会员用户（后台代客户注册）
+export const createUser = async (data: UserCreateReqVO) => {
+  return await request.post<number>({ url: `/member/user/create`, data })
 }
 
 // 修改会员用户

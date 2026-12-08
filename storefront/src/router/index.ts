@@ -98,6 +98,13 @@ const router = createRouter({
         },
         { path: 'order', name: 'order-list', meta: { requiresAuth: true }, component: () => import('@/views/OrderListView.vue') },
         {
+          // 051：代客订单「微信支付链接」页。**不标 requiresAuth** ——
+          // 拿到链接的任何人可支付（所有者 2026-12-03 拍板），令牌决定订单。
+          path: 'agent-pay',
+          name: 'agent-pay',
+          component: () => import('@/views/AgentPayView.vue'),
+        },
+        {
           path: 'order/:id',
           name: 'order-detail',
           meta: { requiresAuth: true },

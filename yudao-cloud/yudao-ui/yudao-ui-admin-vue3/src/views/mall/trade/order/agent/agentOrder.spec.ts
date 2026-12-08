@@ -101,8 +101,26 @@ describe('agentOrder', () => {
   it('支付方式文案', () => {
     expect(paymentModeLabel('wx_native')).toBe('微信扫码')
     expect(paymentModeLabel('alipay_pc')).toBe('支付宝扫码')
+    expect(paymentModeLabel('wx_pub_link')).toBe('微信支付（发链接）')
     expect(paymentModeLabel('offline')).toBe('对公转账')
     expect(paymentModeLabel()).toBe('未选择')
+  })
+
+  it('051：微信支付链接模式请求带 payLink=true，且仍是在线支付（不传 payChannelCode）', () => {
+    const link = buildAgentCreateReq({
+      userId: 1,
+      items: [{ skuId: 11, count: 1 }],
+      paymentMode: 'wx_pub_link'
+    })
+    expect(link.payLink).toBe(true)
+    expect(link.payChannelCode).toBeUndefined()
+
+    const qr = buildAgentCreateReq({
+      userId: 1,
+      items: [{ skuId: 11, count: 1 }],
+      paymentMode: 'wx_native'
+    })
+    expect(qr.payLink).toBeUndefined()
   })
 
   it('支付轮询：已支付 / 已关闭 / 继续等', () => {

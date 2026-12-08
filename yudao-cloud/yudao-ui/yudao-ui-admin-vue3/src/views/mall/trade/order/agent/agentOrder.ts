@@ -1,8 +1,8 @@
 import type { InvoiceApplyFields } from '@/api/mall/trade/invoice'
 import type { AgentCreateReq, AgentOrderItem } from '@/api/mall/trade/order'
 
-/** 支付方式：两种真实扫码 + 对公转账 */
-export type AgentPaymentMode = 'wx_native' | 'alipay_pc' | 'offline'
+/** 支付方式：两种真实扫码 + 微信支付链接（051） + 对公转账 */
+export type AgentPaymentMode = 'wx_native' | 'alipay_pc' | 'wx_pub_link' | 'offline'
 
 /** 商品行：在提交所需的 skuId/count 之外，带展示字段 */
 export interface AgentOrderLine extends AgentOrderItem {
@@ -18,7 +18,7 @@ export const DELIVERY_TYPE_EXPRESS = 1
 export const DELIVERY_TYPE_VIRTUAL = 3
 
 export function isOnlinePayment(mode?: AgentPaymentMode): boolean {
-  return mode === 'wx_native' || mode === 'alipay_pc'
+  return mode === 'wx_native' || mode === 'alipay_pc' || mode === 'wx_pub_link'
 }
 
 /** 轮询支付状态时的下一步：已支付 / 已关闭 / 继续等 */
@@ -37,6 +37,7 @@ export function payPollingAction(status: {
 export function paymentModeLabel(mode?: AgentPaymentMode): string {
   if (mode === 'wx_native') return '微信扫码'
   if (mode === 'alipay_pc') return '支付宝扫码'
+  if (mode === 'wx_pub_link') return '微信支付（发链接）'
   if (mode === 'offline') return '对公转账'
   return '未选择'
 }
@@ -80,6 +81,8 @@ export function buildAgentCreateReq(params: {
     addressId: params.addressId,
     userRemark: params.userRemark || undefined,
     payChannelCode: params.paymentMode === 'offline' ? 'offline' : undefined,
+    // 051：微信支付链接模式下，服务端在订单落库时生成令牌并返回链接
+    payLink: params.paymentMode === 'wx_pub_link' ? true : undefined,
     invoice: params.invoice
   }
 }

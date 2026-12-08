@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import { defineComponent } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/api/member/user', () => ({
@@ -15,6 +16,13 @@ import MemberUserIndex from './index.vue'
 
 const getPage = vi.mocked(getUserPage)
 const directive = { mounted: () => {} }
+const openCreateForm = vi.fn()
+const UserCreateFormStub = defineComponent({
+  name: 'UserCreateForm',
+  setup() {
+    return { open: openCreateForm }
+  }
+})
 const stubs = {
   'doc-alert': true,
   MemberTagSelect: true,
@@ -24,11 +32,13 @@ const stubs = {
   UserPointUpdateForm: true,
   UserBalanceUpdateForm: true,
   UserForm: true,
+  UserCreateForm: UserCreateFormStub,
   CouponSendForm: true
 }
 
 beforeEach(() => {
   getPage.mockReset()
+  openCreateForm.mockReset()
 })
 
 function mountList(rows: any[]) {
@@ -79,6 +89,17 @@ describe('会员列表列口径（2026-11-18）', () => {
     expect(wrapper.text()).toContain('有效')
     expect(wrapper.text()).toContain('已过期')
     expect(wrapper.text()).toContain('未订阅')
+  })
+
+  it('点击「添加会员」打开代注册弹窗', async () => {
+    const wrapper = mountList([])
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find((btn) => btn.text().includes('添加会员'))
+    expect(button).toBeTruthy()
+    await button!.trigger('click')
+
+    expect(openCreateForm).toHaveBeenCalledTimes(1)
   })
 
   it('注册时间只到天；登录时间保留到秒', async () => {

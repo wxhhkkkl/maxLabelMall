@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS "trade_order"
     "terminal"                int      NOT NULL,
     "user_id"                 bigint   NOT NULL,
     "agent_user_id"           bigint   NULL,
+    "agent_pay_token"         varchar  NULL,
     "user_ip"                 varchar  NOT NULL,
     "user_remark"             varchar,
     "maxlabel_org_id"         bigint   NULL,

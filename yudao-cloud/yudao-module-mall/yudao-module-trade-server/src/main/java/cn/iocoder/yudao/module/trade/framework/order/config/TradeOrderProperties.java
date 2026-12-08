@@ -54,4 +54,12 @@ public class TradeOrderProperties {
     @NotNull(message = "是否同步订单状态到微信小程序不能为空")
     private Boolean statusSyncToWxaEnable;
 
+    /**
+     * 代客订单「微信支付链接」的前端站点地址（末尾不要带斜杠）
+     *
+     * 链接形如 `{agentPayLinkBaseUrl}/agent-pay?token=xxx`，由管理端复制后发给客户。
+     * 该域名 MUST 与公众号后台配置的「网页授权域名」一致，否则微信 OAuth 会拒绝跳转。
+     */
+    private String agentPayLinkBaseUrl = "https://new.yuwangchenfa.com";
+
 }

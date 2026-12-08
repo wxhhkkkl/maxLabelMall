@@ -21,4 +21,8 @@ public class TradeOrderCreateRespVO {
     @Schema(description = "订单状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     private Integer orderStatus;
 
+    @Schema(description = "微信支付链接（051；仅代客下单勾选「发链接」时返回）",
+            example = "https://new.yuwangchenfa.com/agent-pay?token=xxx")
+    private String agentPayLink;
+
 }

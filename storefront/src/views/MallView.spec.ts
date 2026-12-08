@@ -104,6 +104,16 @@ beforeEach(async () => {
 })
 
 describe('MallView —— 商品网格与总数', () => {
+  it('以 /mall?keyword= 打开时直接按关键词搜索', async () => {
+    pageProducts.mockResolvedValue({ list: [spu(1)], total: 1 })
+    listCategories.mockResolvedValue(CATS)
+    await router.push('/mall?keyword=热敏标签纸 40×30mm')
+    const w = mount(MallView, { global: { plugins: [router, createPinia()] } })
+    await flushPromises()
+    expect(lastParams().keyword).toBe('热敏标签纸 40×30mm')
+    expect((w.get('.mall-search input').element as HTMLInputElement).value).toBe('热敏标签纸 40×30mm')
+  })
+
   it('首页加载分类和楼层商品时始终不插入筛选列表布局', async () => {
     let resolveCategories!: (value: Category[]) => void
     let resolveProducts!: (value: { list: ProductSpu[]; total: number }) => void

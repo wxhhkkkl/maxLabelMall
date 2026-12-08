@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.member.service.user;
 import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
+import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserCreateReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
@@ -57,6 +58,14 @@ public interface MemberUserService {
      * @return 用户对象
      */
     MemberUserDO createUser(String nickname, String avtar, String registerIp, Integer terminal);
+
+    /**
+     * 【管理员】创建会员用户（后台代客户注册）
+     *
+     * @param createReqVO 创建信息
+     * @return 用户编号
+     */
+    Long createUser(@Valid MemberUserCreateReqVO createReqVO);
 
     /**
      * 更新用户的最后登陆信息

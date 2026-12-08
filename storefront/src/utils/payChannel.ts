@@ -17,7 +17,7 @@ import { isWechatBrowser } from './weixin'
 
 const CHANNEL_LABELS: Record<string, string> = {
   wx_native: '微信支付',
-  wx_pub: '微信支付（公众号）',
+  wx_pub: '微信支付',
   alipay_pc: '支付宝',
 }
 

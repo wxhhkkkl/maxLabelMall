@@ -57,6 +57,13 @@ public class MemberUserController {
     @Resource
     private MemberSubscriptionService memberSubscriptionService;
 
+    @PostMapping("/create")
+    @Operation(summary = "创建会员用户（后台代客户注册）")
+    @PreAuthorize("@ss.hasPermission('member:user:update')")
+    public CommonResult<Long> createUser(@Valid @RequestBody MemberUserCreateReqVO createReqVO) {
+        return success(memberUserService.createUser(createReqVO));
+    }
+
     @PutMapping("/update")
     @Operation(summary = "更新会员用户")
     @PreAuthorize("@ss.hasPermission('member:user:update')")

@@ -6,9 +6,11 @@ import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.*;
 import cn.iocoder.yudao.framework.common.biz.system.oauth2.OAuth2TokenCommonApi;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserCreateReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
@@ -112,15 +114,44 @@ public class MemberUserServiceImpl implements MemberUserService {
         memberUserMapper.insert(user);
 
         // 发送 MQ 消息：用户创建
+        registerUserCreateMessage(user.getId());
+        return user;
+    }
+
+    private void registerUserCreateMessage(Long userId) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 
             @Override
             public void afterCommit() {
-                memberUserProducer.sendUserCreateMessage(user.getId());
+                memberUserProducer.sendUserCreateMessage(userId);
             }
 
         });
-        return user;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createUser(MemberUserCreateReqVO createReqVO) {
+        // 校验手机号唯一
+        MemberUserDO existsUser = memberUserMapper.selectByMobile(createReqVO.getMobile());
+        if (existsUser != null) {
+            throw exception(USER_MOBILE_REGISTERED, createReqVO.getMobile());
+        }
+
+        // 插入用户
+        MemberUserDO user = new MemberUserDO();
+        user.setMobile(createReqVO.getMobile());
+        user.setNickname(createReqVO.getNickname());
+        user.setCompany(createReqVO.getCompany());
+        user.setStatus(CommonStatusEnum.ENABLE.getStatus());
+        user.setPassword(encodePassword(createReqVO.getPassword()));
+        user.setRegisterIp(StrUtil.blankToDefault(getClientIP(), ""));
+        user.setRegisterTerminal(TerminalEnum.ADMIN_AGENT.getTerminal());
+        memberUserMapper.insert(user);
+
+        // 发送 MQ 消息：用户创建
+        registerUserCreateMessage(user.getId());
+        return user.getId();
     }
 
     @Override

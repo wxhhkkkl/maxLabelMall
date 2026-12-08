@@ -49,6 +49,16 @@ public interface TradeOrderMapper extends BaseMapperX<TradeOrderDO> {
     }
 
     /**
+     * 按「微信支付链接令牌」查询代客订单（051）
+     *
+     * 公开支付页用它定位订单；令牌随机且唯一，不暴露订单号。
+     */
+    default TradeOrderDO selectByAgentPayToken(String agentPayToken) {
+        return selectOne(new LambdaQueryWrapperX<TradeOrderDO>()
+                .eq(TradeOrderDO::getAgentPayToken, agentPayToken));
+    }
+
+    /**
      * 「支付渠道」筛选的子查询（008 / FR-209）
      *
      * ⚠️ **筛选「对公转账」MUST NOT 按 `trade_order.pay_channel_code` 来** ——

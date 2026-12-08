@@ -26,12 +26,14 @@ const PAGE_SIZE = 12
 const route = useRoute()
 const router = useRouter()
 const initialCategoryId = Number(route.query.category)
+/** 桌面端「去购买」无匹配详情时跳到 /mall?keyword=...，这里把它直接当搜索词。 */
+const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword.trim() : ''
 
 const products = ref<ProductSpu[]>([])
 const total = ref(0)
 const pageNo = ref(1)
-const keyword = ref('')
-const searchInput = ref('')
+const keyword = ref(initialKeyword)
+const searchInput = ref(initialKeyword)
 /** 上一次搜索的词（本地存储）。输入框为空时作为灰色提示显示，点「搜索」直接复用它 */
 const lastKeyword = ref(getLastSearchKeyword())
 const searchPlaceholder = computed(() => lastKeyword.value || '搜索商品名称、型号或规格')
@@ -300,7 +302,7 @@ async function loadBanners() {
 
 onMounted(async () => {
   void loadBanners()
-  browsingAll.value = route.query.view === 'all'
+  browsingAll.value = route.query.view === 'all' || Boolean(initialKeyword)
   const queryId = Number(route.query.category)
   if (Number.isSafeInteger(queryId) && queryId > 0) categoryId.value = queryId
   await loadCategories()

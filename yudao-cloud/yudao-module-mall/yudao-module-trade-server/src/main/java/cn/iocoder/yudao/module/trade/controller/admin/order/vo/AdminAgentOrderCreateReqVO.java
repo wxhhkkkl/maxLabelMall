@@ -35,6 +35,15 @@ public class AdminAgentOrderCreateReqVO {
     private String payChannelCode;
 
     /**
+     * 051：是否生成「微信支付链接」
+     *
+     * true 时订单落库后生成一次性令牌，响应里的 `agentPayLink` 可直接发给客户；
+     * 仅支持在线支付，且订单应付金额必须大于 0。
+     */
+    @Schema(description = "是否生成微信支付链接", example = "true")
+    private Boolean payLink;
+
+    /**
      * 开票申请（023）：不传 = 不开票；字段与 C 端结算页完全一致。
      *
      * ⚠️ 字段基类刻意与 C 端共用（`AppInvoiceApplyBaseVO`）—— 校验唯一来源是

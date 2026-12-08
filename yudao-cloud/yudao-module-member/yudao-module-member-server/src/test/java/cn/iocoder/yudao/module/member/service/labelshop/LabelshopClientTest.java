@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.member.service.labelshop;
 
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.iocoder.yudao.module.member.service.labelshop.dto.LabelshopSession;
+import cn.iocoder.yudao.module.member.service.labelshop.dto.LabelshopSts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -92,6 +93,37 @@ public class LabelshopClientTest {
                 .thenReturn(result("{\"code\":0,\"datas\":{\"data\":[{\"LABEL\":\"\"}]}}"));
 
         assertThrows(LabelshopTemplateException.class, () -> client.getTemplate(session, "ref", 12));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void getOssObject_signsWithZeroPaddedRfc1123Date() {
+        LabelshopClient client = client();
+        when(http.get(anyString(), anyMap()))
+                .thenReturn(new LabelshopHttp.Result(200, "{}", "{}".getBytes(StandardCharsets.UTF_8),
+                        Map.of()));
+
+        client.getOssObject(sts(), "cvstmpl", "lp/ref.json");
+
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(http).get(anyString(), captor.capture());
+        Map<String, String> headers = captor.getValue();
+        // 阿里云 OSS 只接受两位日期的 RFC 1123（dd），单数字日会 403
+        assertTrue(headers.get("Date").matches(
+                        "^[A-Z][a-z]{2}, \\d{2} [A-Z][a-z]{2} \\d{4} \\d{2}:\\d{2}:\\d{2} GMT$"),
+                headers.get("Date"));
+        assertEquals("tok", headers.get("x-oss-security-token"));
+        assertTrue(headers.get("Authorization").startsWith("OSS ak:"));
+    }
+
+    private static LabelshopSts sts() {
+        LabelshopSts sts = new LabelshopSts();
+        sts.setAccessKeyId("ak");
+        sts.setAccessKeySecret("sk");
+        sts.setSecurityToken("tok");
+        sts.setBucketEndpoint("oss-cn-beijing.aliyuncs.com");
+        sts.setBucketTmpl("cvstmpl");
+        return sts;
     }
 
     private LabelshopClient client() {

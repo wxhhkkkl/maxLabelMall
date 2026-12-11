@@ -53,7 +53,7 @@ function exploreIndustries() {
             </button>
             <RouterLink
               class="solution-secondary-link"
-              to="/contact"
+              to="/support/contact"
             >
               咨询定制方案 <span aria-hidden="true">↗</span>
             </RouterLink>

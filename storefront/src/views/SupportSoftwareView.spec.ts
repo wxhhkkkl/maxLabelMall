@@ -1,3 +1,5 @@
+vi.mock('@/store/user', () => ({ useUserStore: () => ({ isLogin: true }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/software', fullPath: '/software', query: {}, hash: '' }), useRouter: () => ({ push: vi.fn() }) }))
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

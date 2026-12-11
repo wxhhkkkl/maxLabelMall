@@ -28,6 +28,7 @@ vi.mock('@/utils/auth', () => ({
 
 import { getMySubscription, listSubscriptionPlans } from '@/api/subscription'
 import MembershipView from './MembershipView.vue'
+import { useUserStore } from '@/store/user'
 
 const listPlans = vi.mocked(listSubscriptionPlans)
 const loadSubscription = vi.mocked(getMySubscription)
@@ -126,4 +127,41 @@ describe('个人续费页', () => {
     expect(view.text()).toContain('请联系企业管理员')
     expect(view.find('[data-testid="membership-renew-514"]').attributes('disabled')).toBeDefined()
   })
+})
+
+
+describe('软件套餐功能对比', () => {
+  it('列出三个版本的权益差异，明确专业版周期权益一致', async () => {
+    const w = mountView()
+    await flushPromises()
+    expect(w.findAll('.membership-cards article')).toHaveLength(3)
+    const database = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('数据库数据源'))!
+    expect(database.findAll('td').map(td => td.text())).toEqual(['— 不含', '✓ 支持', '✓ 支持'])
+    const templates = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('云端与共享模板'))!
+    expect(templates.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '✓ 支持'])
+    expect(w.text()).toContain('仅订阅时长不同')
+    expect(listPlans).not.toHaveBeenCalled()
+    expect(w.text()).not.toContain('¥')
+    expect(w.find('.membership-period-button').exists()).toBe(false)
+    expect(w.find('a[href="/enterprise/center"]').exists()).toBe(false)
+    expect(w.get('[data-testid="membership-price-login"]').text()).toContain('登录后查看价格')
+    w.unmount()
+  })
+})
+
+it('退出登录后立即隐藏价格，迟到的套餐响应不能恢复购买入口', async () => {
+  auth.token = 'token'
+  loadSubscription.mockResolvedValue({ active: false, edition: null })
+  let resolvePlans!: (value: typeof PLANS) => void
+  listPlans.mockReturnValue(new Promise(resolve => { resolvePlans = resolve }))
+  const w = mountView()
+  await flushPromises()
+  await useUserStore().logout()
+  await flushPromises()
+  resolvePlans(PLANS)
+  await flushPromises()
+  expect(w.text()).toContain('登录后查看价格')
+  expect(w.text()).not.toContain('¥')
+  expect(w.find('.membership-period-button').exists()).toBe(false)
+  w.unmount()
 })

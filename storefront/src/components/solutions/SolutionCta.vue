@@ -19,7 +19,7 @@ defineProps<{ image?: string }>()
       </div>
       <RouterLink
         class="cta-btn"
-        to="/contact"
+        to="/support/contact"
       >
         咨询行业方案 <span aria-hidden="true">→</span>
       </RouterLink>

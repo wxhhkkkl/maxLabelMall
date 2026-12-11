@@ -49,7 +49,7 @@ const relatedIndustries = computed(() =>
             <div class="solution-actions">
               <RouterLink
                 class="btn-primary"
-                to="/contact"
+                to="/support/contact"
               >
                 咨询行业方案 <span aria-hidden="true">↗</span>
               </RouterLink>

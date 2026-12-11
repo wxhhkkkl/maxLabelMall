@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useUserStore } from '@/store/user'
+import { formatSoftwareReleaseDate, maxLabelCompatibility } from '@/utils/softwarePackage'
+import SoftwareDownload from '@/components/SoftwareDownload.vue'
 import { listAllSoftware, type SoftwareDetail } from '@/api/software'
-import { formatDate } from '@/utils/time'
 
+const user = useUserStore()
 const items = ref<SoftwareDetail[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -21,6 +24,7 @@ async function load() {
   finally { loading.value = false }
 }
 onMounted(load)
+watch(() => user.isLogin, () => { void load() })
 </script>
 
 <template>
@@ -50,9 +54,9 @@ onMounted(load)
                 <div class="software-head"><span class="driver-package-icon" aria-hidden="true">{{ item.type === 2 ? '▤' : '▦' }}</span><div><span class="driver-type">{{ item.type === 2 ? '设备驱动' : '应用软件' }}</span><h3 class="software-title">{{ item.title }}</h3><p v-if="item.introduction" class="software-intro">{{ item.introduction }}</p></div></div>
                 <div v-if="item.versions?.length" class="driver-versions">
                   <div v-for="(version, index) in item.versions" :key="version.platform + version.arch + version.version + index" class="driver-version">
-                    <div class="driver-version-system"><b>{{ platformLabel(version.platform) }}</b><span>{{ version.arch }}</span></div>
-                    <div class="driver-version-detail"><span>版本 {{ version.version }}</span><span>{{ formatSize(version.fileSize) }}</span><span v-if="version.releaseTime">{{ formatDate(version.releaseTime) }}</span></div>
-                    <a :href="version.downloadUrl" rel="noopener noreferrer" target="_blank" class="download" :aria-label="`下载 ${item.title} ${version.platform} ${version.arch} ${version.version}`">下载 <span aria-hidden="true">↓</span></a>
+                    <div class="driver-version-system"><b>{{ platformLabel(version.platform) }}</b><span>{{ version.arch }}</span><small v-if="item.type === 1 && /maxlabel/i.test(item.title)">{{ maxLabelCompatibility(version.platform, version.arch) }}</small></div>
+                    <div class="driver-version-detail"><span>版本 {{ version.version }}</span><span>{{ formatSize(version.fileSize) }}</span><span v-if="version.releaseTime">{{ formatSoftwareReleaseDate(version.releaseTime) }}</span></div>
+                    <SoftwareDownload :href="version.downloadUrl" :require-login="item.type === 1" class="download" :aria-label="`下载 ${item.title} ${version.platform} ${version.arch} ${version.version}`" />
                   </div>
                 </div><p v-else class="driver-no-version">暂无可用版本</p>
               </article>

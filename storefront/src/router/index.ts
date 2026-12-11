@@ -46,7 +46,7 @@ const router = createRouter({
         },
         { path: 'software', name: 'software', component: () => import('@/views/SoftwareView.vue') },
         { path: 'customization', name: 'customization', component: () => import('@/views/CustomizationView.vue') },
-        { path: 'membership', name: 'membership', component: () => import('@/views/MembershipView.vue') },
+        { path: 'membership', name: 'membership', redirect: { path: '/software', hash: '#software-plans' } },
         {
           path: 'enterprise/center',
           name: 'enterprise-center',
@@ -142,7 +142,7 @@ const router = createRouter({
           component: () => import('@/views/AgreementView.vue'),
           props: { kind: 'privacy' },
         },
-        { path: 'enterprise', name: 'enterprise', component: () => import('@/views/EnterpriseView.vue') },
+        { path: 'enterprise', name: 'enterprise', redirect: '/support/contact' },
 
         // ── 信息页（6，承接营销/公司入口，FR-053） ─────────────────
         { path: 'templates', name: 'templates', component: () => import('@/views/TemplateCenterView.vue') },
@@ -150,7 +150,7 @@ const router = createRouter({
         { path: 'about', name: 'about', component: () => import('@/views/AboutView.vue') },
         { path: 'after-sales-policy', name: 'after-sales-policy', component: () => import('@/views/AfterSalesPolicyView.vue') },
         { path: 'news', name: 'news', component: () => import('@/views/NewsView.vue') },
-        { path: 'contact', name: 'contact', component: () => import('@/views/ContactView.vue') },
+        { path: 'contact', name: 'contact', redirect: '/support/contact' },
         {
           // 微信授权的**回跳页**（跑在手机上）。**不标 requiresAuth** ——
           // 客户正在登录中，这时当然还没有登录态。

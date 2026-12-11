@@ -24,7 +24,7 @@ const ent = RENDERED.enterprise
       <div class="hero-cta">
         <RouterLink class="btn-cyan" to="/mall">浏览商品</RouterLink>
         <RouterLink class="btn-ghost-white" to="/enterprise/center">进入企业中心</RouterLink>
-        <RouterLink class="btn-ghost-white" to="/contact">联系我们</RouterLink>
+        <RouterLink class="btn-ghost-white" to="/support/contact">联系我们</RouterLink>
       </div>
     </div>
   </section>
@@ -72,7 +72,7 @@ const ent = RENDERED.enterprise
 
       <div class="contact-card">
         <span class="contact-label">其他方式</span>
-        <RouterLink class="contact-val ent-link" to="/contact">查看全部联系方式</RouterLink>
+        <RouterLink class="contact-val ent-link" to="/support/contact">查看全部联系方式</RouterLink>
         <span class="contact-note">客服、售后与媒体联络</span>
       </div>
     </div>

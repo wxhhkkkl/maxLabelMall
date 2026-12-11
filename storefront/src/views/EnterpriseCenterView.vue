@@ -210,7 +210,7 @@ onMounted(async () => {
       </p>
       <div v-else-if="!org.orgId" class="ent-state">
         <p>你还没有加入企业。</p>
-        <RouterLink class="ent-link" to="/enterprise">
+        <RouterLink class="ent-link" to="/support/contact">
           了解企业授权
         </RouterLink>
       </div>

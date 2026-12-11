@@ -146,4 +146,28 @@ public class AppSoftwareControllerTest {
         assertEquals(SOFTWARE_NOT_EXISTS.getCode(), e.getCode());
     }
 
+    @Test
+    void anonymousCannotSeeApplicationDownloadUrlsInDetailOrList() {
+        SoftwareDO app = software(20L, 2L, true);
+        app.setType(1);
+        when(softwareService.getSoftware(20L)).thenReturn(app);
+        when(categoryService.getEnabledCategoryList()).thenReturn(List.of(category(2L, "标签软件")));
+        when(softwareService.getSupportSoftwareList(any())).thenReturn(List.of(app));
+        when(versionService.getCurrentVersionList(any())).thenReturn(List.of(version(20L, "1.0.23", "windows")));
+        assertNull(controller.getSoftware(20L).getData().getVersions().get(0).getDownloadUrl());
+        assertNull(controller.getAllSoftware().getData().get(0).getVersions().get(0).getDownloadUrl());
+    }
+
+    @Test
+    void loggedInMemberCanSeeApplicationDownloadUrl() {
+        SoftwareDO app = software(20L, 2L, true);
+        app.setType(1);
+        when(softwareService.getSoftware(20L)).thenReturn(app);
+        when(versionService.getCurrentVersionList(any())).thenReturn(List.of(version(20L, "1.0.23", "windows")));
+        try (var security = org.mockito.Mockito.mockStatic(cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.class)) {
+            security.when(cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils::getLoginUserId).thenReturn(1L);
+            assertNotNull(controller.getSoftware(20L).getData().getVersions().get(0).getDownloadUrl());
+        }
+    }
+
 }

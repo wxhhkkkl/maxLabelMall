@@ -115,3 +115,54 @@
   .data-labels :deep(.label-pail) { width: 100px; height: 90px; }
   .coming-copy h2 { max-width: 240px; }
 }
+
+/* 正式发布页 */
+.software-hero { text-align: left; padding: 70px 0; }
+.launch-hero-layout { display: grid; grid-template-columns: .9fr 1.15fr; gap: 48px; align-items: center; }
+.launch-status { display: inline-flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid #e3e9f4; padding: 7px 12px; border-radius: 24px; color: #2e7cd6; font-size: 12px; margin-bottom: 28px; }
+.launch-status i { width: 6px; height: 6px; border-radius: 50%; background: #2e7cd6; }
+.software-eyebrow { color: #5b6c8f; font-size: 12px; letter-spacing: 1px; }
+.software-hero h1 { font-size: clamp(32px, 3.1vw, 46px); line-height: 1.4; letter-spacing: -1.5px; }
+.hero-description { font-size: 14px; line-height: 1.9; margin: 20px 0 26px; max-width: 420px; }
+.launch-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.software-download-button { display: inline-flex; align-items: center; justify-content: center; gap: 26px; border-radius: 7px; background: #2e7cd6; color: #ffffff; padding: 13px 20px; text-decoration: none; font-size: 13px; white-space: nowrap; }
+.software-download-button:hover { background: #0c2148; }.launch-secondary { color: #2e7cd6; font-size: 13px; text-decoration: none; }
+.launch-availability { font-size: 11px; color: #8a97b5; margin-top: 16px; }
+.launch-hero-media { min-width: 0; background: #ffffff; border: 1px solid #e3e9f4; border-radius: 12px; box-shadow: 0 24px 60px rgb(46 124 214 / 12%); overflow: hidden; transform: rotate(-1deg); }
+.launch-window-bar { display: flex; align-items: center; padding: 12px 16px; gap: 6px; border-bottom: 1px solid #e3e9f4; }.launch-window-bar > span { height: 6px; width: 6px; border-radius: 50%; background: #b4c0d8; }.launch-window-bar b { font-size: 10px; font-weight: 400; color: #8a97b5; margin-left: auto; }
+.hero-preview { height: auto; aspect-ratio: 2019 / 1236; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+.launch-preview-caption { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 14px 16px; color: #5b6c8f; font-size: 11px; }.launch-preview-caption small { font-size: 10px; color: #8a97b5; }
+.software-content { padding-bottom: 64px; }.software-intro { padding-bottom: 16px; }.software-intro > h2, .software-intro > p { text-align: center; }.design-experience { margin-top: 52px; }
+.launch-downloads { display: grid; grid-template-columns: .9fr 1.1fr; gap: 48px; align-items: center; padding: 40px; background: #f0f4fb; border: 1px solid #e3e9f4; border-radius: 16px; margin-top: 64px; scroll-margin-top: 100px; }
+.launch-download-copy h2 { margin-top: 12px; font-size: 32px; }.launch-download-copy p { color: #5b6c8f; line-height: 1.9; font-size: 13px; }.launch-download-copy > a { display: inline-block; font-size: 12px; color: #2e7cd6; margin-top: 12px; }
+.launch-download-packages { min-width: 0; }.launch-download-packages > p, .launch-download-packages [role] p { color: #5b6c8f; font-size: 13px; line-height: 1.8; }
+.launch-download-package { background: #ffffff; border: 1px solid #e3e9f4; border-radius: 10px; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+.launch-download-package h3 { font-size: 16px; margin: 0; }.launch-download-package h3 span { font-size: 11px; font-weight: 400; color: #8a97b5; margin-left: 6px; }.launch-download-package p { font-size: 11px; color: #5b6c8f; margin: 8px 0 0; line-height: 1.7; }.launch-download-package .software-download-button { font-size: 12px; padding: 10px 14px; gap: 12px; }
+.launch-download-note { font-size: 11px !important; }.launch-retry { border: 1px solid #2e7cd6; border-radius: 6px; background: #ffffff; color: #2e7cd6; cursor: pointer; padding: 8px 16px; }
+.software-page :is(a, button):focus-visible { outline: 3px solid #35a5ff; outline-offset: 4px; }#intro-title { scroll-margin-top: 100px; }
+@media (max-width: 1100px) { .launch-hero-layout { gap: 28px; }.launch-downloads { padding: 30px; gap: 30px; }.launch-download-package { flex-wrap: wrap; } }
+@media (max-width: 768px) { .software-hero { padding: 36px 0; }.launch-hero-layout { grid-template-columns: 1fr; gap: 32px; }.launch-status { margin-bottom: 20px; }.software-hero h1 { font-size: 40px; }.hero-description { max-width: 500px; }.launch-downloads { grid-template-columns: 1fr; padding: 24px; gap: 24px; margin-top: 40px; }.launch-download-package { flex-wrap: nowrap; }.launch-download-copy h2 { font-size: 28px; } }
+@media (max-width: 480px) { .software-hero h1 { font-size: 32px; }.hero-description { margin-inline: 0; max-width: none; }.launch-actions { gap: 16px; }.launch-preview-caption { flex-direction: column; align-items: start; gap: 4px; }.launch-download-package { flex-direction: column; align-items: stretch; padding: 16px; }.launch-download-package .software-download-button { width: 100%; }.launch-download-copy h2 { font-size: 25px; } }
+
+.launch-plan-link { background: none; border: 0; padding: 0; cursor: pointer; }
+.launch-account-plans { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid #e3e9f4; }
+.launch-account-plans b { font-size: 15px; }.launch-account-plans p { font-size: 12px; color: #5b6c8f; line-height: 1.8; }.launch-account-plans a { border: 0; padding: 0; background: none; color: #2e7cd6; cursor: pointer; font-size: 13px; }
+button.software-download-button { border: 0; cursor: pointer; font-family: inherit; }
+
+.launch-direct-download { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.launch-package-picker { position: relative; }.launch-package-toggle { border: 0; background: none; color: #2e7cd6; padding: 12px 0; font-size: 12px; cursor: pointer; }.launch-package-toggle span { margin-left: 8px; }
+.launch-package-options { position: absolute; left: 0; top: 100%; width: 250px; max-height: 280px; overflow-y: auto; z-index: 10; background: #ffffff; border: 1px solid #e3e9f4; border-radius: 10px; box-shadow: 0 12px 32px rgb(12 33 72 / 12%); padding: 6px; }
+.launch-package-options button { display: flex; flex-direction: column; gap: 6px; width: 100%; background: none; border: 0; border-radius: 6px; padding: 12px; text-align: left; cursor: pointer; color: #16233f; }.launch-package-options button:hover, .launch-package-options button[aria-pressed="true"] { background: #eaf1ff; }.launch-package-options b { font-size: 13px; }.launch-package-options span { color: #5b6c8f; font-size: 11px; }.launch-primary-download:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 480px) { .launch-package-options { left: auto; right: 0; width: 230px; } }
+
+.software-hero { overflow: visible; position: relative; z-index: 1; }
+
+.launch-compatibility, .launch-package-options span.launch-compatibility { color: #2e7cd6; font-weight: 500; line-height: 1.8; }
+
+.software-inline-plans { margin-top: 64px; padding-top: 36px; border-top: 1px solid #e3e9f4; scroll-margin-top: 100px; }
+@media (max-width: 768px) { .software-inline-plans { margin-top: 40px; padding-top: 28px; } }
+
+/* 展开工作台，保证产品标签和软件界面可辨识。 */
+.launch-hero-layout { grid-template-columns: 1fr; gap: 36px; }.launch-hero-copy { text-align: center; }.launch-hero-copy .hero-description { max-width: 640px; margin-inline: auto; }.launch-actions { justify-content: center; }.launch-direct-download { justify-content: center; }.launch-hero-media { width: 100%; max-width: 1100px; margin-inline: auto; transform: none; }.hero-preview { aspect-ratio: 2019 / 1236; }.hero-preview .preview-enlarge { font-size: 13px; }
+@media (max-width: 768px) { .launch-hero-layout { gap: 28px; }.hero-preview { min-height: 280px; } }
+@media (max-width: 480px) { .hero-preview { min-height: 220px; } }

@@ -26,11 +26,12 @@ import java.util.stream.Collectors;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SOFTWARE_NOT_EXISTS;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
 /**
  * 用户 App - 软件与驱动（013 / US49）
  *
- * 全部公开免登录（FR-342）；只暴露「当前发布」，历史版本不对外（Q84）。
+ * 公开展示当前发布信息；应用软件安装包地址仅对已登录会员返回，驱动保持公开下载。
  */
 @Tag(name = "用户 App - 软件与驱动")
 @RestController
@@ -105,7 +106,7 @@ public class AppSoftwareController {
             List<SoftwareVersionDO> versions = versionMap.getOrDefault(s.getId(), Collections.emptyList());
             vo.setVersions(versions.stream().map(v -> {
                 AppSoftwareVersionRespVO versionVO = BeanUtils.toBean(v, AppSoftwareVersionRespVO.class);
-                versionVO.setDownloadUrl(v.getFileUrl());
+                versionVO.setDownloadUrl(Integer.valueOf(1).equals(s.getType()) && getLoginUserId() == null ? null : v.getFileUrl());
                 return versionVO;
             }).toList());
             if (!versions.isEmpty()) {
@@ -132,7 +133,7 @@ public class AppSoftwareController {
         List<SoftwareVersionDO> versions = versionService.getCurrentVersionList(List.of(id));
         detail.setVersions(versions.stream().map(v -> {
             AppSoftwareVersionRespVO vo = BeanUtils.toBean(v, AppSoftwareVersionRespVO.class);
-            vo.setDownloadUrl(v.getFileUrl());
+            vo.setDownloadUrl(Integer.valueOf(1).equals(software.getType()) && getLoginUserId() == null ? null : v.getFileUrl());
             return vo;
         }).toList());
         if (!versions.isEmpty()) {

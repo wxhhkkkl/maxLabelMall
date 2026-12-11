@@ -28,10 +28,10 @@ export interface SoftwareVersion {
   arch: string
   fileName: string
   fileSize: number
-  /** ⚠️ epoch 毫秒数（后端全局按时间戳序列化 LocalDateTime）。渲染 MUST 过 `utils/time.ts` 的 formatDate */
-  releaseTime?: number
+  /** 后端主要返回 epoch 毫秒数，兼容历史日期字符串；展示使用统一时间工具。 */
+  releaseTime?: string | number
   /** 对象存储的公开永久直链 */
-  downloadUrl: string
+  downloadUrl?: string | null
 }
 
 export interface SoftwareDetail extends Software {

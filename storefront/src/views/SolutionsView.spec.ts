@@ -11,7 +11,7 @@ async function render(path = '/solutions') {
     routes: [
       { path: '/solutions', alias: '/solution', component: SolutionsView },
       { path: '/solutions/:industry', alias: '/solution/:industry', component: IndustrySolutionView },
-      { path: '/contact', component: { template: '<div>联系方式</div>' } },
+      { path: '/support/contact', component: { template: '<div>联系方式</div>' } },
     ],
   })
   await router.push(path)

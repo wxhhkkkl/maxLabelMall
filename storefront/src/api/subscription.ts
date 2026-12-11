@@ -1,6 +1,6 @@
 import { get } from '@/config/http'
 
-/** MaxLabel 会员授权周期（商品公开信息，可匿名读取）。 */
+/** MaxLabel 会员授权周期（需登录后读取价格）。 */
 export interface SubscriptionPlan {
   spuId: number
   skuId: number

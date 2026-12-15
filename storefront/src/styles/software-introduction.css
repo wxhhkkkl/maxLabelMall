@@ -59,7 +59,7 @@
 .launch-plan-link span { font-size: 20px; }
 .launch-plan-link:hover { text-decoration: underline; }
 .launch-hero-layout .hero-preview {
-  aspect-ratio: 2019/1236; border-radius: 12px;
+  aspect-ratio: 1536/913; border-radius: 12px;
   box-shadow: 0 0 0 6px #ffffff9c, 0 22px 54px #103f852b;
 }
 .experience-list,.application-grid,.data-labels { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }

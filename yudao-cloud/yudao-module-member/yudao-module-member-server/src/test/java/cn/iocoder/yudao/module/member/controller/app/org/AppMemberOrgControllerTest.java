@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgRespDTO;
 import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgLicenseRespVO;
+import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgMemberIdReqVO;
 import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgMemberRespVO;
 import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgRespVO;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgLicenseDO;
@@ -113,6 +114,18 @@ public class AppMemberOrgControllerTest {
             mocked.when(SecurityFrameworkUtils::getLoginUserId).thenReturn(1001L);
             controller.leave();
             verify(memberService).leave(1001L);
+        }
+    }
+
+    @Test
+    void transferOwner_delegatesWithMemberOperator() {
+        when(orgService.requireOrgAdmin(1001L)).thenReturn(org(1));
+        AppMemberOrgMemberIdReqVO req = new AppMemberOrgMemberIdReqVO();
+        req.setMemberId(1002L);
+        try (MockedStatic<SecurityFrameworkUtils> mocked = mockStatic(SecurityFrameworkUtils.class)) {
+            mocked.when(SecurityFrameworkUtils::getLoginUserId).thenReturn(1001L);
+            assertTrue(controller.transferOwner(req).getData());
+            verify(memberService).transferOwner(88L, 1002L, 1, 1001L);
         }
     }
 

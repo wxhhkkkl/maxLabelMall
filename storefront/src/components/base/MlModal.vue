@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
-
 /**
- * C1 模态弹层。契约见 design-new-pages.md §2：
- * 遮罩点击与 `Esc` 关闭；含 head / body / foot 三段；关闭按钮在右上角。
+ * C1 模态弹层。含 head / body / foot 三段；关闭按钮在右上角。
+ *
+ * ⚠️ 默认**不**响应遮罩点击与 Esc —— 只有点右上角 × 或弹层里的取消/关闭按钮
+ * 才关闭（所有者 2026-12-15 要求：误点旁边不能把已填内容丢掉）。
+ * `closeOnMask` 仍保留，供确实需要点遮罩关闭的弹层显式开启。
  */
 const props = withDefaults(
   defineProps<{ open: boolean; title?: string; closeOnMask?: boolean }>(),
-  { title: '', closeOnMask: true },
+  { title: '', closeOnMask: false },
 )
 const emit = defineEmits<{ close: [] }>()
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close')
-}
-
-watch(
-  () => props.open,
-  (open) => {
-    if (open) window.addEventListener('keydown', onKeydown)
-    else window.removeEventListener('keydown', onKeydown)
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 function onMaskClick() {
   if (props.closeOnMask) emit('close')

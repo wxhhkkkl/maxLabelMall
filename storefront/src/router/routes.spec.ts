@@ -73,10 +73,11 @@ const ALL_PATHS = [
   '/jobs',
   '/wechat/callback',
   '/account/invoice',
+  '/account/enterprise-cert',
 ]
 
 describe('路由表', () => {
-  it('声明了 34 条路径（含打印管理系统介绍页、会员授权页、售后政策页、个人中心新增页、支持详情页、行业详情、商品评价页与微信回跳页）', () => {
+  it('声明了 41 条路径（含打印管理系统介绍页、会员授权页、售后政策页、个人中心新增页、支持详情页、行业详情、商品评价页与微信回跳页）', () => {
     const paths: string[] = []
     const walk = (routes: Array<{ path: string; children?: unknown[] }>, prefix = '') => {
       for (const r of routes) {
@@ -102,7 +103,8 @@ describe('路由表', () => {
     // 2026-10-27：013 软件与驱动新增 /support/software 与 /support/software/:id（36 → 38）
     // 2026-11-01：014 印刷定制新增 /customization（39）
     // 2026-12-03：051 代客订单微信支付链接新增 /agent-pay（40）
-    expect(paths).toHaveLength(40)
+    // 2026-12-14：024 个人用户企业认证新增 /account/enterprise-cert（41）
+    expect(paths).toHaveLength(41)
     expect(paths).toContain('/')
   })
 
@@ -194,6 +196,7 @@ describe('需登录守卫（T074 / FR-015）', () => {
     '/order/1',
     '/account',
     '/account/address',
+    '/account/enterprise-cert',
     '/coupon/mine',
     // 012：企业中心与企业商品页都要登录（企业身份从登录态判断）
     '/enterprise/center',

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/config/http', () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 
 import { get, post, put } from '@/config/http'
-import { assignOrgSeat, getMyOrg, listOrgMembers } from './org'
+import { assignOrgSeat, getMyOrg, listOrgMembers, transferOrgOwner } from './org'
 
 const requestGet = vi.mocked(get)
 const requestPost = vi.mocked(post)
@@ -33,5 +33,11 @@ describe('企业中心 API', () => {
     const { updateOrgMemberRole } = await import('./org')
     await updateOrgMemberRole(1002, 2)
     expect(requestPut).toHaveBeenCalledWith('/member/org/member/update-role', { memberId: 1002, role: 2 })
+  })
+
+  it('转交 OWNER 走契约路径 /member/org/owner/transfer', async () => {
+    requestPost.mockResolvedValue(true)
+    await transferOrgOwner(1002)
+    expect(requestPost).toHaveBeenCalledWith('/member/org/owner/transfer', { memberId: 1002 })
   })
 })

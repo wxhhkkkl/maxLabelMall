@@ -155,7 +155,7 @@ async function submit() {
 </script>
 
 <template>
-  <MlModal :open="open" title="安全验证" :close-on-mask="!checking" @close="emit('close')">
+  <MlModal :open="open" title="安全验证" @close="emit('close')">
     <div id="captchaSlider" class="cap-wrap">
       <div ref="stageEl" class="cap-stage" :style="{ position: 'relative' }" aria-label="图形验证码">
         <img v-if="data" class="cap-bg" :src="`data:image/png;base64,${data.originalImageBase64}`" alt="" />

@@ -87,6 +87,23 @@ public interface ErrorCodeConstants {
     ErrorCode MEMBER_ORG_SEAT_ALREADY = new ErrorCode(1_004_015_010, "该会员已有有效席位");
     ErrorCode MEMBER_ORG_SEAT_NOT_EXISTS = new ErrorCode(1_004_015_011, "该会员没有有效席位");
     ErrorCode MEMBER_ORG_RENEWAL_SEATS_TOO_FEW = new ErrorCode(1_004_015_012, "续费席位数不能少于当前席位数（当前 {} 个）");
+    ErrorCode MEMBER_ORG_DISSOLVE_HAS_MEMBERS = new ErrorCode(1_004_015_013, "企业还有其他成员，请先移出后再解散");
+    ErrorCode MEMBER_ORG_DISSOLVE_OWNER_ONLY = new ErrorCode(1_004_015_014, "企业成员数据异常：仅剩 OWNER 时才能解散");
+
+    //========== MaxLabel 企业认证 1-004-020-000 ==========
+    ErrorCode MEMBER_ORG_CERT_NAME_REQUIRED = new ErrorCode(1_004_020_000, "请填写企业名称");
+    ErrorCode MEMBER_ORG_CERT_CREDIT_CODE_INVALID = new ErrorCode(1_004_020_001, "统一社会信用代码应为 18 位数字或大写字母");
+    ErrorCode MEMBER_ORG_CERT_CONTACT_REQUIRED = new ErrorCode(1_004_020_002, "请填写联系人姓名");
+    ErrorCode MEMBER_ORG_CERT_MOBILE_INVALID = new ErrorCode(1_004_020_003, "请填写正确的联系人手机号");
+    ErrorCode MEMBER_ORG_CERT_PENDING_EXISTS = new ErrorCode(1_004_020_004, "已有待审核的认证申请，请耐心等待");
+    ErrorCode MEMBER_ORG_CERT_ALREADY_IN_ORG = new ErrorCode(1_004_020_005, "你已是企业用户，无需重复认证");
+    ErrorCode MEMBER_ORG_CERT_STATUS_NOT_PENDING = new ErrorCode(1_004_020_006, "该申请已审核，不能重复审核");
+    ErrorCode MEMBER_ORG_CERT_ORG_EXISTS = new ErrorCode(1_004_020_007, "已存在同名或同统一社会信用代码的企业，请人工处理");
+    ErrorCode MEMBER_ORG_CERT_APPLICANT_IN_ORG = new ErrorCode(1_004_020_008, "申请人已加入其他企业，不能通过认证");
+    ErrorCode MEMBER_ORG_CERT_APPLICANT_NOT_FOUND = new ErrorCode(1_004_020_009, "申请人不存在，不能通过认证");
+    ErrorCode MEMBER_ORG_CERT_REJECT_REASON_REQUIRED = new ErrorCode(1_004_020_010, "请填写驳回原因");
+    ErrorCode MEMBER_ORG_CERT_NOT_FOUND = new ErrorCode(1_004_020_011, "认证申请不存在");
+    ErrorCode MEMBER_ORG_CERT_CONTACT_TOO_LONG = new ErrorCode(1_004_020_012, "联系人姓名不能超过 64 个字符");
 
     //========== MaxLabel 共享内容空间 1-004-016-000 ==========
     ErrorCode MEMBER_SHARE_SCOPE_INVALID = new ErrorCode(1_004_016_000, "空间类型不合法");

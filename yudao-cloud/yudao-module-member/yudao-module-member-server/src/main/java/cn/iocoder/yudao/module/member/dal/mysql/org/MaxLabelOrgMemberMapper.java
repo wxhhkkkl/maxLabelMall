@@ -5,7 +5,9 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgMemberDO;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -50,11 +52,12 @@ public interface MaxLabelOrgMemberMapper extends BaseMapperX<MaxLabelOrgMemberDO
         return selectPage(pageParam, wrapper.orderByAsc(MaxLabelOrgMemberDO::getId));
     }
 
-    default int deleteByOrgIdAndMemberId(Long orgId, Long memberId) {
-        return delete(new LambdaQueryWrapperX<MaxLabelOrgMemberDO>()
-                .eq(MaxLabelOrgMemberDO::getOrgId, orgId)
-                .eq(MaxLabelOrgMemberDO::getMemberId, memberId));
-    }
+    /**
+     * 退出/移出成员时必须**物理删除**：唯一键 `uk_member(tenant_id, member_id)` 不含 `deleted`，
+     * 逻辑删除会让该会员永远无法再加入或创建企业。
+     */
+    @Delete("DELETE FROM maxlabel_org_member WHERE org_id = #{orgId} AND member_id = #{memberId}")
+    int deleteByOrgIdAndMemberId(@Param("orgId") Long orgId, @Param("memberId") Long memberId);
 
     default int selectCountByOrgId(Long orgId) {
         return selectCount(new LambdaQueryWrapperX<MaxLabelOrgMemberDO>()

@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgMemberDO;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgMemberMapper;
+import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgSeatMapper;
+import cn.iocoder.yudao.module.member.dal.mysql.share.MaxLabelShareFolderMemberMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.user.MemberUserMapper;
 import cn.iocoder.yudao.module.member.enums.org.MaxLabelOrgRoleEnum;
 import cn.iocoder.yudao.module.member.enums.org.MaxLabelOrgStatusEnum;
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.*;
@@ -31,10 +35,17 @@ import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 @Validated
 public class MaxLabelOrgServiceImpl implements MaxLabelOrgService {
 
+    /** 操作人类型：后台系统用户 */
+    private static final int OPERATOR_SYSTEM = 2;
+
     @Resource
     private MaxLabelOrgMapper orgMapper;
     @Resource
     private MaxLabelOrgMemberMapper orgMemberMapper;
+    @Resource
+    private MaxLabelOrgSeatMapper orgSeatMapper;
+    @Resource
+    private MaxLabelShareFolderMemberMapper shareFolderMemberMapper;
     @Resource
     private MemberUserMapper memberUserMapper;
 
@@ -43,6 +54,14 @@ public class MaxLabelOrgServiceImpl implements MaxLabelOrgService {
     @LogRecord(type = MEMBER_ORG_TYPE, subType = MEMBER_ORG_CREATE_SUB_TYPE, bizNo = "{{#name}}",
             success = MEMBER_ORG_CREATE_SUCCESS)
     public Long createOrg(String name, Long ownerMemberId, String remark) {
+        return createOrg(name, ownerMemberId, remark, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_ORG_TYPE, subType = MEMBER_ORG_CREATE_SUB_TYPE, bizNo = "{{#name}}",
+            success = MEMBER_ORG_CREATE_SUCCESS)
+    public Long createOrg(String name, Long ownerMemberId, String remark, String creditCode) {
         if (StrUtil.isBlank(name) || ownerMemberId == null) {
             throw exception(MEMBER_ORG_NOT_EXISTS);
         }
@@ -56,6 +75,7 @@ public class MaxLabelOrgServiceImpl implements MaxLabelOrgService {
         }
         MaxLabelOrgDO org = MaxLabelOrgDO.builder()
                 .name(name.trim())
+                .creditCode(creditCode)
                 .ownerMemberId(ownerMemberId)
                 .status(MaxLabelOrgStatusEnum.ENABLE.getStatus())
                 .remark(StrUtil.blankToDefault(remark, ""))
@@ -153,6 +173,34 @@ public class MaxLabelOrgServiceImpl implements MaxLabelOrgService {
             throw exception(MEMBER_ORG_DISABLED);
         }
         return org;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_ORG_TYPE, subType = MEMBER_ORG_DISSOLVE_SUB_TYPE, bizNo = "{{#orgId}}",
+            success = MEMBER_ORG_DISSOLVE_SUCCESS)
+    public void dissolveOrg(Long orgId, Long operatorId) {
+        // 锁企业行：与加入成员、移出成员、席位分配串行，避免"刚检查完又有人加进来"
+        MaxLabelOrgDO org = orgMapper.selectByIdForUpdate(orgId);
+        if (org == null) {
+            throw exception(MEMBER_ORG_NOT_EXISTS);
+        }
+        List<MaxLabelOrgMemberDO> members = orgMemberMapper.selectListByOrgId(orgId);
+        if (members.size() != 1) {
+            throw exception(MEMBER_ORG_DISSOLVE_HAS_MEMBERS);
+        }
+        MaxLabelOrgMemberDO onlyMember = members.get(0);
+        if (!MaxLabelOrgRoleEnum.OWNER.getRole().equals(onlyMember.getRole())
+                || !Objects.equals(onlyMember.getMemberId(), org.getOwnerMemberId())) {
+            throw exception(MEMBER_ORG_DISSOLVE_OWNER_ONLY);
+        }
+        // 释放席位（正常只剩 OWNER 一个；按企业整体撤销兜住历史脏数据）
+        orgSeatMapper.updateRevokedByOrgId(orgId, OPERATOR_SYSTEM, operatorId, LocalDateTime.now());
+        // 成员关系物理删除（uk_member 不含 deleted，逻辑删除会让该会员无法再加入/创建企业）
+        orgMemberMapper.deleteByOrgIdAndMemberId(orgId, onlyMember.getMemberId());
+        shareFolderMemberMapper.deleteByMemberId(onlyMember.getMemberId());
+        // 软删除企业主体：授权批次、订单、共享内容保留留档，不再出现在有效统计中
+        orgMapper.deleteById(orgId);
     }
 
     private MaxLabelOrgDO validateOrgExists(Long id) {

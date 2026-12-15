@@ -54,7 +54,7 @@
 
 | # | 组件 | 根类名 | 契约要点 |
 |---|---|---|---|
-| C1 | 模态弹层 | `.ml-modal` | 遮罩 `rgba(10,26,56,.45)`；面板白底、`border-radius:14px`、最大宽 480px（移动端 `calc(100vw - 32px)`）；含 `.ml-modal-head` / `.ml-modal-body` / `.ml-modal-foot`；关闭按钮右上角；`Esc` 与点遮罩关闭 |
+| C1 | 模态弹层 | `.ml-modal` | 遮罩 `rgba(10,26,56,.45)`；面板白底、`border-radius:14px`、最大宽 480px（移动端 `calc(100vw - 32px)`）；含 `.ml-modal-head` / `.ml-modal-body` / `.ml-modal-foot`；关闭按钮右上角；**默认不响应 `Esc` 与点遮罩**（2026-12-15 所有者要求：只有取消/× 关闭；`closeOnMask=true` 的弹层才允许点遮罩） |
 | C2 | 轻提示 | `.ml-toast` | 顶部居中、白底、`border-radius:8px`、`box-shadow`；三种语义色条：成功 `#2E7CD6`、警告 `#FF5C22`、错误 `#FF5C22`；3 秒自动消失；**同时最多 3 条** |
 | C3 | 复选框 | `.ml-check` | 方框 16×16、`border-radius:2px`、边框 `#E3E9F4`；选中态填充 `#2E7CD6` + 白色对勾；含 `.ml-check-label`（14px `#5B6C8F`）；**禁用态降透明度至 .5 且不可点** |
 | C4 | 文本输入 / 下拉 / 文本域 | `.ml-field` | 高 42px、`border-radius:8px`、边框 `#E3E9F4`、聚焦边框 `#2E7CD6`；含 `.ml-label`（13px `#5B6C8F`，必填加 `*`）、`.ml-error`（12px `#FF5C22`）、`.ml-hint`（12px `#8A97B5`）；错误态边框转 `#FF5C22` |

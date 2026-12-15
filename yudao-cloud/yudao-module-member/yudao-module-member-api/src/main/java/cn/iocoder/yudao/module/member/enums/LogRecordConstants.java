@@ -29,6 +29,9 @@ public interface LogRecordConstants {
     String MEMBER_ORG_SEAT_REVOKE_SUB_TYPE = "撤销企业席位";
     String MEMBER_ORG_SEAT_REVOKE_SUCCESS = "撤销了成员【{{#memberId}}】在企业【{{#orgId}}】的席位";
 
+    String MEMBER_ORG_DISSOLVE_SUB_TYPE = "解散企业";
+    String MEMBER_ORG_DISSOLVE_SUCCESS = "解散了企业【{{#orgId}}】";
+
     // ======================= 共享内容空间 =======================
 
     String MEMBER_SHARE_TYPE = "共享内容空间";

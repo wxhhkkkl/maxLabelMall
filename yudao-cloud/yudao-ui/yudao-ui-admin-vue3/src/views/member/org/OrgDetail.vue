@@ -22,6 +22,18 @@
               导入历史模板
             </el-button>
             <el-button @click="loadMembers">刷新</el-button>
+            <el-button
+              v-hasPermi="['member:org:update']"
+              type="danger"
+              plain
+              :disabled="memberTotal !== 1"
+              @click="handleDissolve"
+            >
+              解散企业
+            </el-button>
+            <span v-if="memberTotal > 1" class="text-12px text-gray-500">
+              请先移出其他成员
+            </span>
           </el-form-item>
         </el-form>
 
@@ -200,6 +212,7 @@
 import {
   addOrgMember,
   assignOrgSeat,
+  dissolveOrg,
   getOrgLicensePage,
   getOrgMemberPage,
   removeOrgMember,
@@ -223,8 +236,8 @@ import { dateFormatter } from '@/utils/formatTime'
 
 defineOptions({ name: 'MemberOrgDetail' })
 
-const props = defineProps<{ orgId: number }>()
-const emit = defineEmits(['changed'])
+const props = defineProps<{ orgId: number; orgName?: string }>()
+const emit = defineEmits(['changed', 'dissolved'])
 const message = useMessage()
 
 const activeTab = ref('members')
@@ -380,6 +393,16 @@ const handleRemove = async (row: OrgMemberVO) => {
   message.success('已移出')
   await loadMembers()
   emit('changed')
+}
+
+const handleDissolve = async () => {
+  await message.confirm(
+    `确定解散「${props.orgName || '该企业'}」吗？解散后成员与席位立即释放，企业版权益失效；`
+      + '授权批次、订单与共享内容保留留档，企业不可恢复。'
+  )
+  await dissolveOrg(props.orgId)
+  message.success('企业已解散')
+  emit('dissolved')
 }
 
 onMounted(loadMembers)

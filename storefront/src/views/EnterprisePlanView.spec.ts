@@ -6,16 +6,30 @@ const route = vi.hoisted(() => ({ query: {} as Record<string, string> }))
 const getMyOrg = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }), useRoute: () => route }))
-vi.mock('@/api/enterprisePlan', () => ({ getEnterprisePlan: vi.fn() }))
+vi.mock('@/api/enterprisePlan', () => ({
+  getEnterprisePlan: vi.fn(),
+  getEnterpriseSeatPrice: vi.fn(),
+}))
 vi.mock('@/api/org', () => ({ getMyOrg: (...a: unknown[]) => getMyOrg(...a) }))
 
-import { getEnterprisePlan } from '@/api/enterprisePlan'
+import { getEnterprisePlan, getEnterpriseSeatPrice } from '@/api/enterprisePlan'
 import EnterprisePlanView from './EnterprisePlanView.vue'
 
 const loadPlan = vi.mocked(getEnterprisePlan)
+const loadPrice = vi.mocked(getEnterpriseSeatPrice)
 
 beforeEach(() => {
   loadPlan.mockReset()
+  loadPrice.mockReset()
+  loadPrice.mockImplementation(async (skuId, seats) => ({
+    skuId,
+    seats,
+    unitPrice: 99000,
+    originalPrice: 99000 * seats,
+    discountPrice: 0,
+    payPrice: 99000 * seats,
+    ruleTip: '',
+  }))
   getMyOrg.mockReset()
   getMyOrg.mockResolvedValue({ orgId: 88, seatTotal: 0 })
   push.mockReset()
@@ -112,5 +126,99 @@ describe('企业商品详情', () => {
     const view = mount(EnterprisePlanView, { props: { skuId: '601' } })
     await flushPromises()
     expect(view.text()).toContain('网络错误')
+  })
+
+  it('从套餐卡片带入席位数：count=5 显示 5，count=10 显示 10', async () => {
+    loadPlan.mockResolvedValue({
+      spuId: 501,
+      skuId: 601,
+      name: 'MaxLabel 企业授权',
+      periodMonths: 12,
+      price: 16000,
+      stock: 99,
+    })
+
+    route.query = { count: '5' }
+    const view5 = mount(EnterprisePlanView, { props: { skuId: '601' } })
+    await flushPromises()
+    expect((view5.find('input[type="number"]').element as HTMLInputElement).value).toBe('5')
+    expect(loadPrice).toHaveBeenCalledWith(601, 5)
+    view5.unmount()
+
+    loadPrice.mockClear()
+    route.query = { count: '10' }
+    const view10 = mount(EnterprisePlanView, { props: { skuId: '601' } })
+    await flushPromises()
+    expect((view10.find('input[type="number"]').element as HTMLInputElement).value).toBe('10')
+    expect(loadPrice).toHaveBeenCalledWith(601, 10)
+    view10.unmount()
+  })
+
+  it('带入的席位数低于当前有效席位时仍以当前席位数为下限', async () => {
+    loadPlan.mockResolvedValue({
+      spuId: 501,
+      skuId: 601,
+      name: 'MaxLabel 企业授权',
+      periodMonths: 12,
+      price: 16000,
+      stock: 99,
+    })
+    getMyOrg.mockResolvedValue({ orgId: 88, seatTotal: 6 })
+    route.query = { count: '5' }
+
+    const view = mount(EnterprisePlanView, { props: { skuId: '601' } })
+    await flushPromises()
+    expect((view.find('input[type="number"]').element as HTMLInputElement).value).toBe('6')
+  })
+
+  it('5 席按服务端预览显示原价、优惠与应付（前端不算价）', async () => {
+    loadPlan.mockResolvedValue({
+      spuId: 501,
+      skuId: 601,
+      name: 'MaxLabel 企业授权',
+      periodMonths: 12,
+      price: 16000,
+      stock: 99,
+    })
+    loadPrice.mockImplementation(async (skuId, seats) => ({
+      skuId,
+      seats,
+      unitPrice: 16000,
+      originalPrice: 16000 * seats,
+      discountPrice: seats === 5 ? 12000 : 0,
+      payPrice: seats === 5 ? 68000 : 16000 * seats,
+      ruleTip: '5 席 ¥680/年、10 席 ¥1280/年；其他席位数按 ¥160/席/年',
+    }))
+
+    const view = mount(EnterprisePlanView, { props: { skuId: '601' } })
+    await flushPromises()
+    await view.find('input[type="number"]').setValue('5')
+    await flushPromises()
+
+    expect(loadPrice).toHaveBeenCalledWith(601, 5)
+    expect(view.text()).toContain('¥680.00')
+    expect(view.text()).toContain('已优惠')
+    expect(view.text()).toContain('¥120.00')
+    expect(view.text()).toContain('5 席 ¥680/年')
+  })
+
+  it('服务端预览失败时展示错误，不允许带着未知价格提交', async () => {
+    loadPlan.mockResolvedValue({
+      spuId: 501,
+      skuId: 601,
+      name: 'MaxLabel 企业授权',
+      periodMonths: 12,
+      price: 16000,
+      stock: 99,
+    })
+    loadPrice.mockRejectedValue(new Error('价格服务不可用'))
+
+    const view = mount(EnterprisePlanView, { props: { skuId: '601' } })
+    await flushPromises()
+    expect(view.text()).toContain('价格服务不可用')
+
+    await view.find('button.ent-plan-buy').trigger('click')
+    expect(push).not.toHaveBeenCalled()
+    expect(view.text()).toContain('价格服务不可用')
   })
 })

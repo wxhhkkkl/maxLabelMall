@@ -5,6 +5,11 @@ import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.pay.api.notify.dto.PayOrderNotifyReqDTO;
+import cn.iocoder.yudao.module.product.api.sku.ProductSkuApi;
+import cn.iocoder.yudao.module.product.api.sku.dto.ProductSkuRespDTO;
+import cn.iocoder.yudao.module.product.api.subscriptionplan.ProductSubscriptionPlanApi;
+import cn.iocoder.yudao.module.product.api.subscriptionplan.dto.ProductSubscriptionPlanRespDTO;
+import cn.iocoder.yudao.module.product.enums.subscriptionplan.MaxLabelSubscriptionScopeEnum;
 import cn.iocoder.yudao.module.trade.controller.app.order.vo.*;
 import cn.iocoder.yudao.module.trade.controller.app.order.vo.item.AppTradeOrderItemCommentCreateReqVO;
 import cn.iocoder.yudao.module.trade.controller.app.order.vo.item.AppTradeOrderItemRespVO;
@@ -25,6 +30,7 @@ import cn.iocoder.yudao.module.trade.service.config.TradeConfigService;
 import cn.iocoder.yudao.module.trade.service.offline.TradeOrderOfflinePaymentService;
 import cn.iocoder.yudao.module.trade.service.order.TradeOrderQueryService;
 import cn.iocoder.yudao.module.trade.service.order.TradeOrderUpdateService;
+import cn.iocoder.yudao.module.trade.service.price.EnterpriseSeatPricing;
 import cn.iocoder.yudao.module.trade.service.price.TradePriceService;
 import com.google.common.collect.Maps;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,9 +49,12 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
+import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.ENTERPRISE_SEAT_COUNT_INVALID;
 
 @Tag(name = "用户 App - 交易订单")
 @RestController
@@ -77,6 +86,10 @@ public class AppTradeOrderController {
     private TradeOrderOfflinePaymentService tradeOrderOfflinePaymentService;
     @Resource
     private cn.iocoder.yudao.module.trade.service.customerservice.CustomerServiceRepairOrderService customerServiceRepairOrderService;
+    @Resource
+    private ProductSkuApi productSkuApi;
+    @Resource
+    private ProductSubscriptionPlanApi productSubscriptionPlanApi;
 
     @GetMapping("/settlement")
     @Operation(summary = "获得订单结算信息")
@@ -90,6 +103,35 @@ public class AppTradeOrderController {
     @PermitAll
     public CommonResult<List<AppTradeProductSettlementRespVO>> settlementProduct(@RequestParam("spuIds") List<Long> spuIds) {
         return success(priceService.calculateProductPrice(getLoginUserId(), spuIds));
+    }
+
+    @GetMapping("/enterprise-seat-price")
+    @Operation(summary = "企业版席位价格预览", description = "按席位数返回原价、席位优惠、应付金额与规则说明；前端不自行计算价格")
+    public CommonResult<AppEnterpriseSeatPriceRespVO> getEnterpriseSeatPrice(
+            @RequestParam("skuId") Long skuId,
+            @RequestParam("seats") Integer seats) {
+        if (skuId == null || seats == null || seats < 1) {
+            throw exception(ENTERPRISE_SEAT_COUNT_INVALID);
+        }
+        ProductSkuRespDTO sku = productSkuApi.getSku(skuId).getCheckedData();
+        if (sku == null) {
+            throw exception(SKU_NOT_EXISTS);
+        }
+        ProductSubscriptionPlanRespDTO plan = productSubscriptionPlanApi.getBySkuId(skuId).getCheckedData();
+        boolean enterprise = plan != null && Boolean.TRUE.equals(plan.getEnabled())
+                && MaxLabelSubscriptionScopeEnum.ENTERPRISE.getScope().equals(plan.getScope());
+        int unitPrice = sku.getPrice() == null ? 0 : sku.getPrice();
+        int originalPrice = unitPrice * seats;
+        int discountPrice = enterprise ? EnterpriseSeatPricing.discountPrice(seats, unitPrice) : 0;
+        AppEnterpriseSeatPriceRespVO respVO = new AppEnterpriseSeatPriceRespVO();
+        respVO.setSkuId(skuId);
+        respVO.setSeats(seats);
+        respVO.setUnitPrice(unitPrice);
+        respVO.setOriginalPrice(originalPrice);
+        respVO.setDiscountPrice(discountPrice);
+        respVO.setPayPrice(originalPrice - discountPrice);
+        respVO.setRuleTip(enterprise ? EnterpriseSeatPricing.ruleTip(unitPrice) : "");
+        return success(respVO);
     }
 
     @PostMapping("/create")

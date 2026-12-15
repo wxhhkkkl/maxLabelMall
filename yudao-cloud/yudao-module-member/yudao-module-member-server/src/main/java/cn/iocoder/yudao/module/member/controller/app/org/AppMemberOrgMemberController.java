@@ -114,15 +114,6 @@ public class AppMemberOrgMemberController {
         return success(true);
     }
 
-    @PostMapping("/owner/transfer")
-    @Operation(summary = "转交 OWNER（仅 OWNER）")
-    public CommonResult<Boolean> transferOwner(@Valid @RequestBody AppMemberOrgMemberIdReqVO reqVO) {
-        Long operatorId = SecurityFrameworkUtils.getLoginUserId();
-        MemberOrgRespDTO org = orgService.requireOrgAdmin(operatorId);
-        memberService.transferOwner(org.getOrgId(), reqVO.getMemberId(), OPERATOR_MEMBER, operatorId);
-        return success(true);
-    }
-
     private static String maskMobile(String mobile) {
         if (mobile == null || mobile.length() < 7) {
             return mobile;

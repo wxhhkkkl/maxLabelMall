@@ -19,6 +19,10 @@ public interface TradePriceCalculator {
     int ORDER_POINT_ACTIVITY = 8;
 
     int ORDER_DISCOUNT_ACTIVITY = 10;
+    /**
+     * 企业版席位价格阶梯优惠（025）：在营销活动折后、优惠券之前计算
+     */
+    int ORDER_ENTERPRISE_SEAT = 15;
     int ORDER_REWARD_ACTIVITY = 20;
     int ORDER_COUPON = 30;
     int ORDER_POINT_USE = 40;

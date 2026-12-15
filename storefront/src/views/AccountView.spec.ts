@@ -98,18 +98,21 @@ describe('AccountView —— 侧栏入口（T113 / T125）', () => {
     })
   })
 
-  it('侧栏保留全部入口（2026-10-09 起按主题分三组，新增「我的售后」「积分与等级」）', async () => {
+  it('侧栏保留全部入口（按主题分组；含客户服务与 024 企业认证）', async () => {
     const w = await mountView()
     const labels = w.findAll('.sidebar .s-item').map((a) => a.text())
     expect(labels).toEqual([
       '个人中心',
       '收货地址',
       '发票抬头',
+      '企业认证',
       '我的订单',
       '我的售后',
       '我的券',
       '领券中心',
       '积分与等级',
+      '投诉咨询',
+      '在线维修',
     ])
   })
 })

@@ -71,6 +71,8 @@ const NEW_PAGE_VIEWS = [
   'EnterprisePlanView',
   // 051：代客订单微信支付链接页（公开页面，无设计稿）
   'AgentPayView',
+  // 024：个人中心 · 企业认证（申请 / 待审核 / 已驳回 / 已认证）
+  'EnterpriseCertView',
 ]
 
 /**

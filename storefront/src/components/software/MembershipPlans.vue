@@ -8,6 +8,7 @@ import {
   type MySubscription,
   type SubscriptionPlan,
 } from '@/api/subscription'
+import { getMyOrg, type MemberOrg } from '@/api/org'
 import { useUserStore } from '@/store/user'
 
 /**
@@ -28,10 +29,18 @@ const userStore = useUserStore()
 
 const plans = ref<SubscriptionPlan[]>([])
 const subscription = ref<MySubscription | null>(null)
+const memberOrg = ref<MemberOrg | null>(null)
 const loading = ref(true)
 const error = ref('')
 const subscriptionLoading = ref(false)
 const subscriptionError = ref('')
+
+/** 是否属于某个企业（用于企业版卡片：个人显示认证引导，企业管理员显示购买/续费） */
+const isEnterpriseMember = computed(() => !!memberOrg.value?.orgId)
+const canBuyEnterprise = computed(() => {
+  const role = memberOrg.value?.role
+  return isEnterpriseMember.value && (role === 1 || role === 2)
+})
 
 const EDITION_LABELS: Record<string, string> = {
   standard: '标准版',
@@ -54,8 +63,13 @@ const paidPlans = computed(() => {
 })
 
 const comparisonRows = [
-  ...COMPARISON.map(row => ({ label: row.label, standard: row.standard, professional: true, enterprise: true })),
-  ...['云端与共享模板', '脚本与电子秤', 'RFID 与全部条码类型', '企业席位与成员管理'].map(label => ({ label, standard: false, professional: false, enterprise: true })),
+  ...COMPARISON.map(row => ({ label: row.label, standard: row.standard, professional: true, enterprise: true, offline: true })),
+  { label: '云端与共享模板', standard: false, professional: false, enterprise: true, offline: false },
+  { label: '脚本与电子秤', standard: false, professional: false, enterprise: true, offline: true },
+  { label: 'RFID 与全部条码类型', standard: false, professional: false, enterprise: true, offline: true },
+  { label: '企业席位与成员管理', standard: false, professional: false, enterprise: true, offline: false },
+  { label: '离线场景使用', standard: false, professional: false, enterprise: false, offline: true },
+  { label: '定制加密狗', standard: false, professional: false, enterprise: false, offline: true },
 ]
 const currentEdition = computed(() => {
   if (!userStore.isLogin) return null
@@ -141,11 +155,32 @@ async function loadSubscription(): Promise<void> {
   }
 }
 
+async function loadOrg(): Promise<void> {
+  if (!userStore.isLogin) {
+    memberOrg.value = null
+    return
+  }
+  try {
+    memberOrg.value = await getMyOrg()
+  } catch {
+    memberOrg.value = null
+  }
+}
+
 function openLogin(): void {
   void router.push({
     path: route.path,
     query: { ...route.query, login: '1', redirect: route.fullPath },
   })
+}
+
+/** 企业套餐：点击直接进入企业授权页，带上所选席位数 */
+function openEnterprisePlan(seats?: number): void {
+  if (seats) {
+    void router.push({ path: '/enterprise/plan/517', query: { count: String(seats) } })
+  } else {
+    void router.push('/enterprise/plan/517')
+  }
 }
 
 function renew(plan: SubscriptionPlan): void {
@@ -161,6 +196,7 @@ function renew(plan: SubscriptionPlan): void {
 onMounted(() => {
   void loadPlans()
   void loadSubscription()
+  void loadOrg()
 })
 
 watch(
@@ -168,6 +204,7 @@ watch(
   () => {
     void loadPlans()
     void loadSubscription()
+    void loadOrg()
   },
 )
 </script>
@@ -301,21 +338,109 @@ watch(
           </div>
         </article>
         <article class="membership-card membership-card--enterprise">
-          <div class="membership-card-head"><span class="membership-badge">团队协作</span><h2>企业版</h2><p class="membership-price"><strong>{{ userStore.isLogin ? '按席位采购' : '登录后查看价格' }}</strong></p><p class="membership-desc">在专业版基础上，面向多人协作与企业标签应用。</p></div>
-          <ul class="membership-features"><li><span class="membership-yes" aria-hidden="true">✓</span>包含专业版全部功能</li><li><span class="membership-yes" aria-hidden="true">✓</span>云端与共享模板</li><li><span class="membership-yes" aria-hidden="true">✓</span>脚本、电子秤与 RFID</li><li><span class="membership-yes" aria-hidden="true">✓</span>全部条码类型与席位管理</li></ul>
-          <RouterLink v-if="userStore.isLogin" class="membership-enterprise-button" to="/support/contact">联系销售人员 →</RouterLink><p class="membership-card-note">由企业管理员统一购买、分配与续费。</p>
+          <div class="membership-card-head">
+            <span class="membership-badge">团队协作</span>
+            <h2>企业版</h2>
+            <p class="membership-desc">
+              在专业版基础上，面向多人协作与企业标签应用。
+            </p>
+          </div>
+          <ul class="membership-features">
+            <li><span class="membership-yes" aria-hidden="true">✓</span>包含专业版全部功能</li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>云端与共享模板</li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>脚本、电子秤与 RFID</li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>全部条码类型与席位管理</li>
+          </ul>
+          <div v-if="canBuyEnterprise" class="membership-periods">
+            <p class="membership-card-note">
+              点击套餐进入企业授权页；其他席位数可在授权页调整。
+            </p>
+            <button
+              type="button"
+              class="membership-period-button"
+              data-testid="enterprise-plan-5"
+              @click="openEnterprisePlan(5)"
+            >
+              <span class="membership-period-label">5 席套餐</span>
+              <strong class="membership-period-price">¥680</strong>
+              <span class="membership-period-action">/ 年 · 选择 5 席</span>
+            </button>
+            <button
+              type="button"
+              class="membership-period-button"
+              data-testid="enterprise-plan-10"
+              @click="openEnterprisePlan(10)"
+            >
+              <span class="membership-period-label">10 席套餐</span>
+              <strong class="membership-period-price">¥1280</strong>
+              <span class="membership-period-action">/ 年 · 选择 10 席</span>
+            </button>
+            <button
+              type="button"
+              class="membership-period-button"
+              data-testid="enterprise-plan-custom"
+              @click="openEnterprisePlan()"
+            >
+              <span class="membership-period-label">其他席位数</span>
+              <strong class="membership-period-price">¥160</strong>
+              <span class="membership-period-action">/ 席 / 年 · 自定义席位数</span>
+            </button>
+          </div>
+          <ul v-else class="membership-periods membership-enterprise-packages">
+            <li><span>5 席套餐</span><strong>¥680</strong><span>/ 年</span></li>
+            <li><span>10 席套餐</span><strong>¥1280</strong><span>/ 年</span></li>
+            <li><span>其他席位数</span><strong>¥160</strong><span>/ 席 / 年</span></li>
+          </ul>
+          <RouterLink
+            v-if="!isEnterpriseMember"
+            class="membership-enterprise-button"
+            to="/account/enterprise-cert"
+          >
+            认证为企业用户，享受企业版优惠 →
+          </RouterLink>
+          <p class="membership-card-note">
+            由企业管理员统一购买、分配与续费。
+          </p>
+        </article>
+        <article class="membership-card membership-card--offline">
+          <div class="membership-card-head">
+            <span class="membership-badge">离线使用</span>
+            <h2>离线VIP版</h2>
+            <p class="membership-price">
+              <strong>¥1280</strong><span class="membership-price-unit"> / 设备 / 年</span>
+            </p>
+            <p class="membership-desc">
+              离线使用，按设备按年授权，适合无网络或独立设备场景。
+            </p>
+          </div>
+          <ul class="membership-features">
+            <li><span class="membership-yes" aria-hidden="true">✓</span>离线场景使用</li>
+            <li v-for="row in COMPARISON" :key="row.label">
+              <span class="membership-yes" aria-hidden="true">✓</span>
+              {{ row.label }}
+            </li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>脚本与电子秤</li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>RFID 与全部条码类型</li>
+            <li><span class="membership-yes" aria-hidden="true">✓</span>定制加密狗</li>
+          </ul>
+          <p class="membership-card-note">
+            离线场景使用；不含云端与共享模板、企业席位与成员管理。
+          </p>
+          <RouterLink class="membership-enterprise-button" to="/support/contact">
+            联系咨询 →
+          </RouterLink>
         </article>
       </div>
 
       <section v-if="!loading && !error" class="membership-matrix" aria-labelledby="membership-matrix-title">
-        <div class="membership-matrix-heading"><span>清楚了解每一项权益</span><h2 id="membership-matrix-title">套餐功能对比</h2><p>标准版适合基础编辑与打印；专业版增加数据与记录能力；企业版进一步提供协作与扩展功能。</p></div>
+        <div class="membership-matrix-heading"><span>清楚了解每一项权益</span><h2 id="membership-matrix-title">套餐功能对比</h2><p>标准版适合基础编辑与打印；专业版增加数据与记录能力；企业版进一步提供协作与扩展功能；离线VIP版支持离线场景使用，除云端与共享模板、企业席位与成员管理外均包含。</p></div>
         <div class="membership-table-scroll" tabindex="0" role="region" aria-label="各版本套餐功能对比，可横向滚动">
-          <table><caption class="membership-sr-only">MaxLabel 标准版、专业版和企业版功能对比</caption><thead><tr><th scope="col">功能 / 权益</th><th scope="col">标准版</th><th scope="col">专业版</th><th scope="col">企业版</th></tr></thead><tbody>
-            <tr v-for="row in comparisonRows" :key="row.label"><th scope="row">{{ row.label }}</th><td v-for="edition in (['standard', 'professional', 'enterprise'] as const)" :key="edition"><span :class="row[edition] ? 'membership-yes' : 'membership-no'">{{ row[edition] ? '✓ 支持' : '— 不含' }}</span></td></tr>
-            <tr><th scope="row">购买与授权方式</th><td>注册 / 登录即享</td><td>按周期订阅</td><td>按席位分配</td></tr>
+          <table><caption class="membership-sr-only">MaxLabel 标准版、专业版、企业版和离线VIP版功能对比</caption><thead><tr><th scope="col">功能 / 权益</th><th scope="col">标准版</th><th scope="col">专业版</th><th scope="col">企业版</th><th scope="col">离线VIP版</th></tr></thead><tbody>
+            <tr v-for="row in comparisonRows" :key="row.label"><th scope="row">{{ row.label }}</th><td v-for="edition in (['standard', 'professional', 'enterprise', 'offline'] as const)" :key="edition"><span :class="row[edition] ? 'membership-yes' : 'membership-no'">{{ row[edition] ? '✓ 支持' : '— 不含' }}</span></td></tr>
+            <tr><th scope="row">购买与授权方式</th><td>注册 / 登录即享</td><td>按周期订阅</td><td>按席位分配</td><td>按设备按年授权</td></tr>
           </tbody></table>
         </div>
-        <div class="membership-purchase-notes"><p><b>怎么选？</b> 只编辑和打印标签，选择标准版；需要数据库、批量数据或打印记录，选择专业版；有团队协作及更多扩展功能需求，查看企业版。</p><p><b>订阅周期</b> 专业版不同周期的功能权益相同，价格以当前可售套餐为准，结算前可再次确认金额。</p></div>
+        <div class="membership-purchase-notes"><p><b>怎么选？</b> 只编辑和打印标签，选择标准版；需要数据库、批量数据或打印记录，选择专业版；有团队协作及更多扩展功能需求，查看企业版；无网络或独立设备场景，选择离线VIP版。</p><p><b>订阅周期</b> 专业版不同周期的功能权益相同，价格以当前可售套餐为准，结算前可再次确认金额。企业版按席位购买，5 席 ¥680/年、10 席 ¥1280/年，其他席位数按 ¥160/席/年。离线VIP版按设备按年授权，含定制加密狗，请联系咨询。</p></div>
       </section>
       <p class="membership-enterprise-note">
         云端与共享模板、脚本、电子秤、RFID 与全部条码类型属于企业版；
@@ -510,6 +635,28 @@ watch(
 .membership-features li.is-muted {
   color: #8a97b5;
 }
+.membership-enterprise-packages {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid #eef2fa;
+  list-style: none;
+  font-size: 13px;
+}
+.membership-enterprise-packages li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #f5f8ff;
+  border-radius: 8px;
+  color: #5b6c8f;
+}
+.membership-enterprise-packages strong {
+  color: #0c2148;
+  font-size: 16px;
+}
 .membership-yes {
   color: #2e7cd6;
   font-weight: 700;
@@ -609,10 +756,10 @@ watch(
 
 <style scoped>
 .membership-hero { padding: 48px 0; }.membership-head { gap: 36px; }.membership-head-copy h1 { font-size: 36px; line-height: 1.4; letter-spacing: -1px; }.membership-eyebrow { letter-spacing: 1px; }.membership-lead { max-width: 600px; line-height: 1.9; }
-.membership-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 20px; }.membership-card { padding: 28px 24px; border-radius: 14px; }.membership-card--pro { position: relative; border: 2px solid #2e7cd6; box-shadow: 0 12px 36px rgb(46 124 214 / 10%); }.membership-card--enterprise { background: #ffffff; }.membership-card-head { min-height: 190px; }.membership-price strong { font-size: 28px; }.membership-features { min-height: 190px; }.membership-enterprise-button { display: block; text-align: center; padding: 13px 16px; border: 1px solid #2e7cd6; color: #2e7cd6; border-radius: 8px; text-decoration: none; font-size: 14px; margin-top: 20px; }.membership-period-button:disabled { opacity: .5; cursor: not-allowed; }
+.membership-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 16px; }.membership-card { padding: 28px 24px; border-radius: 14px; }.membership-card--pro { position: relative; border: 2px solid #2e7cd6; box-shadow: 0 12px 36px rgb(46 124 214 / 10%); }.membership-card--enterprise { background: #ffffff; }.membership-card-head { min-height: 190px; }.membership-price strong { font-size: 28px; }.membership-features { min-height: 190px; }.membership-enterprise-button { display: block; text-align: center; padding: 13px 16px; border: 1px solid #2e7cd6; color: #2e7cd6; border-radius: 8px; text-decoration: none; font-size: 14px; margin-top: 20px; }.membership-period-button:disabled { opacity: .5; cursor: not-allowed; }
 .membership-matrix { margin-top: 56px; }.membership-matrix-heading { text-align: center; margin-bottom: 28px; }.membership-matrix-heading > span { font-size: 12px; color: #2e7cd6; }.membership-matrix-heading h2 { font-size: 28px; margin: 10px 0; }.membership-matrix-heading p { font-size: 13px; color: #5b6c8f; line-height: 1.9; }
 .membership-table-scroll { overflow-x: auto; border: 1px solid #e3e9f4; border-radius: 12px; background: #ffffff; }.membership-matrix table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }.membership-matrix th, .membership-matrix td { padding: 20px; border-bottom: 1px solid #e3e9f4; text-align: center; }.membership-matrix th:first-child { text-align: left; width: 40%; }.membership-matrix thead { background: #eaf1ff; }.membership-matrix tbody th { font-weight: 400; }.membership-matrix tr:last-child > * { border-bottom: 0; }.membership-matrix td:nth-child(3) { background: #f5f8ff; }.membership-purchase-notes { padding: 22px 24px; color: #5b6c8f; font-size: 12px; line-height: 1.9; }.membership-purchase-notes a { color: #2e7cd6; }.membership-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 1100px) { .membership-cards { gap: 14px; }.membership-card { padding: 24px 18px; } }
+@media (max-width: 1100px) { .membership-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }.membership-card { padding: 24px 18px; } }
 @media (max-width: 768px) { .membership-cards { grid-template-columns: 1fr; }.membership-head-copy h1 { font-size: 28px; }.membership-card-head, .membership-features { min-height: 0; }.membership-matrix { margin-top: 36px; }.membership-matrix-heading h2 { font-size: 24px; }.membership-purchase-notes { padding-inline: 0; } }
 </style>
 

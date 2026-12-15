@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgRespDTO;
 import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgLicenseRespVO;
+import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgMemberIdReqVO;
 import cn.iocoder.yudao.module.member.controller.app.org.vo.AppMemberOrgRespVO;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgLicenseDO;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgSeatDO;
@@ -20,6 +21,7 @@ import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,6 +37,8 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @RequestMapping("/member/org")
 @Validated
 public class AppMemberOrgController {
+
+    private static final int OPERATOR_MEMBER = 1;
 
     @Resource
     private MaxLabelOrgService orgService;
@@ -98,6 +102,15 @@ public class AppMemberOrgController {
             return vo;
         }).toList();
         return success(new PageResult<>(list, page.getTotal()));
+    }
+
+    @PostMapping("/owner/transfer")
+    @Operation(summary = "转交 OWNER（仅 OWNER）")
+    public CommonResult<Boolean> transferOwner(@Valid @RequestBody AppMemberOrgMemberIdReqVO reqVO) {
+        Long operatorId = SecurityFrameworkUtils.getLoginUserId();
+        MemberOrgRespDTO org = orgService.requireOrgAdmin(operatorId);
+        memberService.transferOwner(org.getOrgId(), reqVO.getMemberId(), OPERATOR_MEMBER, operatorId);
+        return success(true);
     }
 
     @PostMapping("/leave")

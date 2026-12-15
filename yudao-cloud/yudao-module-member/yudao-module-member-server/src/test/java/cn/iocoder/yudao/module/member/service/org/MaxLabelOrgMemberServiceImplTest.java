@@ -130,6 +130,20 @@ public class MaxLabelOrgMemberServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    void leavingFreesMemberForAnotherOrg() {
+        Long memberId = addUser("13800138018");
+        memberService.addMember(orgId, "13800138018", OPERATOR_MEMBER, ownerId);
+        memberService.leave(memberId);
+
+        // uk_member 不含 deleted：退出必须是物理删除，否则无法再加入其他企业
+        Long otherOwnerId = addUser("13800138023");
+        Long otherOrgId = orgService.createOrg("新企业", otherOwnerId, "");
+        memberService.addMember(otherOrgId, "13800138018", OPERATOR_MEMBER, otherOwnerId);
+
+        assertEquals(otherOrgId, orgMemberMapper.selectByMemberId(memberId).getOrgId());
+    }
+
+    @Test
     void oneOrgPerMember() {
         Long memberId = addUser("13800138015");
         memberService.addMember(orgId, "13800138015", OPERATOR_MEMBER, ownerId);

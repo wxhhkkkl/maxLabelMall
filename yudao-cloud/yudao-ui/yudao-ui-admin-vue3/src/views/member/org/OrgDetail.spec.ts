@@ -2,6 +2,15 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/hooks/web/useMessage', () => ({
+  useMessage: () => ({
+    success: vi.fn(),
+    error: vi.fn(),
+    confirm: vi.fn(async () => true),
+    delConfirm: vi.fn(async () => true)
+  })
+}))
+
 vi.mock('@/api/member/org', () => ({
   getOrgMemberPage: vi.fn(),
   getOrgLicensePage: vi.fn(),
@@ -10,7 +19,8 @@ vi.mock('@/api/member/org', () => ({
   updateOrgMemberRole: vi.fn(),
   transferOrgOwner: vi.fn(),
   assignOrgSeat: vi.fn(),
-  revokeOrgSeat: vi.fn()
+  revokeOrgSeat: vi.fn(),
+  dissolveOrg: vi.fn()
 }))
 
 vi.mock('@/api/member/orgShareContent', () => ({
@@ -22,6 +32,7 @@ vi.mock('@/api/member/orgShareContent', () => ({
 
 import {
   assignOrgSeat,
+  dissolveOrg,
   getOrgLicensePage,
   getOrgMemberPage,
   revokeOrgSeat
@@ -32,6 +43,7 @@ const memberPage = vi.mocked(getOrgMemberPage)
 const licensePage = vi.mocked(getOrgLicensePage)
 const assignSeat = vi.mocked(assignOrgSeat)
 const revokeSeat = vi.mocked(revokeOrgSeat)
+const dissolve = vi.mocked(dissolveOrg)
 const directive = { mounted: () => {} }
 
 const mountDetail = () =>
@@ -45,6 +57,7 @@ beforeEach(() => {
   licensePage.mockReset()
   assignSeat.mockReset()
   revokeSeat.mockReset()
+  dissolve.mockReset()
 })
 
 describe('企业详情 · 成员与席位页签', () => {
@@ -145,6 +158,46 @@ describe('企业详情 · 成员与席位页签', () => {
   })
 })
 
+describe('企业详情 · 解散企业', () => {
+  it('只剩 OWNER 一人时按钮可用，确认后调用解散并通知父组件', async () => {
+    memberPage.mockResolvedValue({
+      total: 1,
+      list: [{ memberId: 1001, nickname: '张三', role: 1, seatActive: false }]
+    })
+    dissolve.mockResolvedValue(true)
+    const wrapper = mountDetail()
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find((item) => item.text().includes('解散企业'))
+    expect(button).toBeTruthy()
+    expect(button!.attributes('disabled')).toBeUndefined()
+
+    await button!.trigger('click')
+    await flushPromises()
+
+    expect(dissolve).toHaveBeenCalledWith(88)
+    expect(wrapper.emitted('dissolved')).toBeTruthy()
+  })
+
+  it('还有其他成员时按钮禁用并提示先移出', async () => {
+    memberPage.mockResolvedValue({
+      total: 2,
+      list: [
+        { memberId: 1001, nickname: '张三', role: 1, seatActive: false },
+        { memberId: 1002, nickname: '李四', role: 3, seatActive: false }
+      ]
+    })
+    const wrapper = mountDetail()
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find((item) => item.text().includes('解散企业'))
+    expect(button).toBeTruthy()
+    expect(button!.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('请先移出其他成员')
+    expect(dissolve).not.toHaveBeenCalled()
+  })
+})
+
 describe('企业详情 · 隐私（FR-319）', () => {
   it('只展示成员标识/角色/席位，不出现模板与打印数据', async () => {
     memberPage.mockResolvedValue({
@@ -198,6 +251,7 @@ describe('企业详情 · 权限串（admin-api §5）', () => {
     expect(seen).toContainEqual(['member:org:member:update-role'])
     expect(seen).toContainEqual(['member:org:owner:transfer'])
     expect(seen).toContainEqual(['member:org:member:remove'])
+    expect(seen).toContainEqual(['member:org:update'])
   })
 })
 

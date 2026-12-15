@@ -55,4 +55,16 @@ public interface MaxLabelOrgSeatMapper extends BaseMapperX<MaxLabelOrgSeatDO> {
                 .set(MaxLabelOrgSeatDO::getOperatorId, operatorId));
     }
 
+    /** 解散企业时撤销该企业下全部有效席位（正常只剩 OWNER 一个，兜住历史脏数据） */
+    default int updateRevokedByOrgId(Long orgId, Integer operatorType, Long operatorId,
+                                     java.time.LocalDateTime revokedTime) {
+        return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<MaxLabelOrgSeatDO>()
+                .eq(MaxLabelOrgSeatDO::getOrgId, orgId)
+                .eq(MaxLabelOrgSeatDO::getStatus, 0)
+                .set(MaxLabelOrgSeatDO::getStatus, 1)
+                .set(MaxLabelOrgSeatDO::getRevokedTime, revokedTime)
+                .set(MaxLabelOrgSeatDO::getOperatorType, operatorType)
+                .set(MaxLabelOrgSeatDO::getOperatorId, operatorId));
+    }
+
 }

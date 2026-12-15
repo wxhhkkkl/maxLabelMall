@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.member.controller.admin.org;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgIdReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgRespVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgSaveReqVO;
@@ -87,6 +89,14 @@ public class AdminMemberOrgController {
     @PreAuthorize("@ss.hasPermission('member:org:update')")
     public CommonResult<Boolean> updateStatus(@Valid @RequestBody MaxLabelOrgStatusReqVO reqVO) {
         orgService.updateStatus(reqVO.getId(), reqVO.getStatus());
+        return success(true);
+    }
+
+    @PostMapping("/dissolve")
+    @Operation(summary = "解散企业（仅当企业只剩 OWNER 一人）")
+    @PreAuthorize("@ss.hasPermission('member:org:update')")
+    public CommonResult<Boolean> dissolve(@Valid @RequestBody MaxLabelOrgIdReqVO reqVO) {
+        orgService.dissolveOrg(reqVO.getId(), SecurityFrameworkUtils.getLoginUserId());
         return success(true);
     }
 

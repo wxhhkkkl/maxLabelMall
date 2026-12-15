@@ -61,11 +61,12 @@ function mountView() {
 }
 
 describe('企业中心', () => {
-  it('未加入企业时给出明确提示', async () => {
+  it('未加入企业时给出明确提示与企业认证入口', async () => {
     getOrg.mockResolvedValue({ orgId: null })
     const view = mountView()
     await flushPromises()
     expect(view.text()).toContain('你还没有加入企业')
+    expect(view.find('#enterpriseCertEntry').attributes('to')).toBe('/account/enterprise-cert')
   })
 
   it('展示成员与席位，并可分配席位', async () => {
@@ -300,6 +301,31 @@ describe('企业中心', () => {
     expect(buy).toBeTruthy()
     await buy!.trigger('click')
     expect(push).toHaveBeenCalledWith('/enterprise/plan/601')
+  })
+
+  it('已有席位时购买入口变为「续费 / 调整席位」并带 renew=1', async () => {
+    getOrg.mockResolvedValue({
+      orgId: 88,
+      orgName: '测试企业',
+      role: 1,
+      status: 0,
+      seatUsed: 2,
+      seatTotal: 5,
+      seatAvailable: 3,
+    })
+    listMembers.mockResolvedValue({ list: [], total: 0 })
+    listLicenses.mockResolvedValue({ list: [], total: 0 })
+    listPlans.mockResolvedValue([
+      { spuId: 501, skuId: 601, name: 'MaxLabel 企业授权', periodMonths: 12, price: 16000, stock: 99 },
+    ])
+
+    const view = mountView()
+    await flushPromises()
+
+    const renew = view.findAll('button').find((button) => button.text() === '续费 / 调整席位')
+    expect(renew).toBeTruthy()
+    await renew!.trigger('click')
+    expect(push).toHaveBeenCalledWith({ path: '/enterprise/plan/601', query: { renew: '1' } })
   })
 
   it('普通成员不显示购买入口', async () => {

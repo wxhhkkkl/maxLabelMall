@@ -12,6 +12,13 @@ public interface MaxLabelOrgService {
 
     Long createOrg(String name, Long ownerMemberId, String remark);
 
+    /**
+     * 创建企业，并写入统一社会信用代码（企业认证通过时使用）。
+     *
+     * @param creditCode 统一社会信用代码；运营手工建档传 null
+     */
+    Long createOrg(String name, Long ownerMemberId, String remark, String creditCode);
+
     void updateOrg(Long id, String name, String remark);
 
     void updateStatus(Long id, Integer status);
@@ -30,5 +37,15 @@ public interface MaxLabelOrgService {
 
     /** 锁企业行并校验启用状态 */
     MaxLabelOrgDO lockOrg(Long id);
+
+    /**
+     * 解散企业：仅当企业只剩 OWNER 一人时允许。
+     *
+     * 软删除企业主体（保留授权批次/订单/共享内容留档），释放席位并删除成员关系。
+     *
+     * @param id         企业编号
+     * @param operatorId 操作人（后台 system_users.id）
+     */
+    void dissolveOrg(Long id, Long operatorId);
 
 }

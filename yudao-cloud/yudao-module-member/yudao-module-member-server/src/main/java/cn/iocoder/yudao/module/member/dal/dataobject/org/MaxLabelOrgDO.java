@@ -23,6 +23,8 @@ public class MaxLabelOrgDO extends BaseDO {
     private Long id;
     /** 企业名称 */
     private String name;
+    /** 统一社会信用代码（企业认证通过时写入；存量企业可为空） */
+    private String creditCode;
     /** 企业 OWNER，关联 member_user.id */
     private Long ownerMemberId;
     /** 状态：0 启用 1 停用，见 MaxLabelOrgStatusEnum */

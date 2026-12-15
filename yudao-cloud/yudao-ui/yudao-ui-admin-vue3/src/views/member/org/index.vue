@@ -119,7 +119,14 @@
   </Dialog>
 
   <Dialog v-model="detailVisible" title="企业成员与授权" width="900px">
-    <OrgDetail v-if="detailOrgId" :key="detailOrgId" :org-id="detailOrgId" @changed="getList" />
+    <OrgDetail
+      v-if="detailOrgId"
+      :key="detailOrgId"
+      :org-id="detailOrgId"
+      :org-name="detailOrgName"
+      @changed="getList"
+      @dissolved="onDissolved"
+    />
   </Dialog>
 </template>
 
@@ -162,6 +169,7 @@ const formRules = reactive({
 
 const detailVisible = ref(false)
 const detailOrgId = ref<number>()
+const detailOrgName = ref<string>()
 
 // OWNER 选择：按手机号远程搜索会员，不要求运营手填会员 ID
 const memberOptions = ref<UserVO[]>([])
@@ -247,7 +255,13 @@ const toggleStatus = async (row: OrgVO) => {
 
 const openDetail = (row: OrgVO) => {
   detailOrgId.value = row.id
+  detailOrgName.value = row.name
   detailVisible.value = true
+}
+
+const onDissolved = () => {
+  detailVisible.value = false
+  getList()
 }
 
 onMounted(getList)

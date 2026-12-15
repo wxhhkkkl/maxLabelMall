@@ -48,6 +48,15 @@ function priceLabel(price: number): string {
   return `¥${(price / 100).toFixed(2)}`
 }
 
+/** 已有席位时进入授权页按「续费 / 调整席位」处理（预填当前席位数） */
+function openPlan(skuId: number): void {
+  if ((org.value.seatTotal ?? 0) > 0) {
+    void router.push({ path: `/enterprise/plan/${skuId}`, query: { renew: '1' } })
+  } else {
+    void router.push(`/enterprise/plan/${skuId}`)
+  }
+}
+
 async function loadOrg(): Promise<void> {
   loading.value = true
   error.value = ''
@@ -210,6 +219,10 @@ onMounted(async () => {
       </p>
       <div v-else-if="!org.orgId" class="ent-state">
         <p>你还没有加入企业。</p>
+        <p class="ent-hint">如果你代表一家企业，可以提交企业认证，审核通过后成为企业所有者。</p>
+        <RouterLink id="enterpriseCertEntry" class="ent-link" to="/account/enterprise-cert">
+          企业认证
+        </RouterLink>
         <RouterLink class="ent-link" to="/support/contact">
           了解企业授权
         </RouterLink>
@@ -253,8 +266,8 @@ onMounted(async () => {
               <p class="ent-plan-period">{{ periodLabel(plan.periodMonths) }}</p>
               <h3>{{ plan.name }}</h3>
               <p class="ent-plan-price">{{ priceLabel(plan.price) }} <small>/ 席位</small></p>
-              <button type="button" @click="router.push(`/enterprise/plan/${plan.skuId}`)">
-                购买
+              <button type="button" @click="openPlan(plan.skuId)">
+                {{ (org.seatTotal ?? 0) > 0 ? '续费 / 调整席位' : '购买' }}
               </button>
             </article>
           </div>
@@ -420,6 +433,11 @@ onMounted(async () => {
 }
 .ent-error {
   color: #ff5c22;
+}
+.ent-hint {
+  margin: 8px 0 14px;
+  font-size: 13px;
+  color: #8a97b5;
 }
 .ent-cards {
   display: grid;

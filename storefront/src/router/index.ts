@@ -115,6 +115,8 @@ const router = createRouter({
         { path: 'account', name: 'account', meta: { requiresAuth: true }, component: () => import('@/views/AccountView.vue') },
         { path: 'account/address', name: 'address', meta: { requiresAuth: true }, component: () => import('@/views/AddressView.vue') },
         { path: 'account/invoice', name: 'account-invoice', meta: { requiresAuth: true }, component: () => import('@/views/InvoiceTitleView.vue') },
+        // 024：企业认证（个人中心独立入口；审核通过后成为企业 OWNER）
+        { path: 'account/enterprise-cert', name: 'account-enterprise-cert', meta: { requiresAuth: true }, component: () => import('@/views/EnterpriseCertView.vue') },
         { path: 'account/customer-service', name: 'account-customer-service', meta: { requiresAuth: true }, component: () => import('@/views/CustomerServiceView.vue') },
         {
           path: 'account/after-sale',

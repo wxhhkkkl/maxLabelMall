@@ -18,6 +18,7 @@ const router = createRouter({
     { path: '/', component: { template: '<div/>' } },
     { path: '/account', component: { template: '<div/>' } },
     { path: '/account/address', component: { template: '<div/>' } },
+    { path: '/account/enterprise-cert', component: { template: '<div/>' } },
     { path: '/account/after-sale', component: { template: '<div/>' } },
     { path: '/account/points', component: { template: '<div/>' } },
     { path: '/order', component: { template: '<div/>' } },
@@ -54,7 +55,7 @@ describe('AccountSidebar —— 按主题分三组', () => {
 
   it('**入口归属正确**（这是"整理排布"的实质）', async () => {
     const w = await mountAt('/account')
-    expect(labelsOf('账户资料', w)).toEqual(['个人中心', '收货地址', '发票抬头'])
+    expect(labelsOf('账户资料', w)).toEqual(['个人中心', '收货地址', '发票抬头', '企业认证'])
     expect(labelsOf('我的交易', w)).toEqual(['我的订单', '我的售后'])
     expect(labelsOf('我的权益', w)).toEqual(['我的券', '领券中心', '积分与等级'])
     expect(labelsOf('客户服务', w)).toEqual(['投诉咨询', '在线维修'])
@@ -65,6 +66,7 @@ describe('AccountSidebar —— 按主题分三组', () => {
     const hrefs = w.findAll('.s-item').map((a) => a.attributes('href'))
     expect(hrefs).toContain('/account/after-sale')
     expect(hrefs).toContain('/account/points')
+    expect(hrefs).toContain('/account/enterprise-cert')
     expect(hrefs).toContain('/account/customer-service?tab=ticket')
     expect(hrefs).toContain('/account/customer-service?tab=repair')
   })
@@ -82,6 +84,7 @@ describe('AccountSidebar —— 按主题分三组', () => {
       ['/account/after-sale', '我的售后'],
       ['/account/points', '积分与等级'],
       ['/account/address', '收货地址'],
+      ['/account/enterprise-cert', '企业认证'],
     ]) {
       const w = await mountAt(path)
       const active = w.findAll('.s-item.active').map((a) => a.text().trim())

@@ -64,7 +64,7 @@ public class AppMemberOrgMemberControllerTest {
     }
 
     @Test
-    void removeRoleTransfer_delegate() {
+    void removeRole_delegate() {
         when(orgService.requireOrgAdmin(1001L)).thenReturn(adminOrg());
         AppMemberOrgMemberIdReqVO idReq = new AppMemberOrgMemberIdReqVO();
         idReq.setMemberId(1002L);
@@ -75,10 +75,8 @@ public class AppMemberOrgMemberControllerTest {
             mocked.when(SecurityFrameworkUtils::getLoginUserId).thenReturn(1001L);
             controller.removeMember(idReq);
             controller.updateRole(roleReq);
-            controller.transferOwner(idReq);
             verify(memberService).removeMember(88L, 1002L, 1, 1001L);
             verify(memberService).updateRole(88L, 1002L, 2, 1, 1001L);
-            verify(memberService).transferOwner(88L, 1002L, 1, 1001L);
         }
     }
 

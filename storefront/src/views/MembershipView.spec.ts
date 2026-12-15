@@ -16,6 +16,7 @@ vi.mock('vue-router', () => ({
   RouterLink: { template: '<a><slot /></a>' },
 }))
 vi.mock('@/api/subscription', () => ({ listSubscriptionPlans: vi.fn(), getMySubscription: vi.fn() }))
+vi.mock('@/api/org', () => ({ getMyOrg: vi.fn() }))
 vi.mock('@/api/member', () => ({
   getMemberUser: vi.fn().mockResolvedValue({ id: 1, mobile: '13800000000', nickname: '测试会员' }),
   logout: vi.fn(),
@@ -26,12 +27,14 @@ vi.mock('@/utils/auth', () => ({
   clearTokens: vi.fn(),
 }))
 
+import { getMyOrg } from '@/api/org'
 import { getMySubscription, listSubscriptionPlans } from '@/api/subscription'
 import MembershipView from './MembershipView.vue'
 import { useUserStore } from '@/store/user'
 
 const listPlans = vi.mocked(listSubscriptionPlans)
 const loadSubscription = vi.mocked(getMySubscription)
+const loadOrg = vi.mocked(getMyOrg)
 
 const PLANS = [
   { spuId: 929, skuId: 514, name: 'MaxLabel 会员授权（年）', edition: 'professional', periodMonths: 12, price: 100 },
@@ -45,6 +48,8 @@ beforeEach(() => {
   listPlans.mockReset()
   listPlans.mockResolvedValue(PLANS)
   loadSubscription.mockReset()
+  loadOrg.mockReset()
+  loadOrg.mockResolvedValue({ orgId: null })
 })
 
 function mountView() {
@@ -131,25 +136,70 @@ describe('个人续费页', () => {
 
 
 describe('软件套餐功能对比', () => {
-  it('列出三个版本的权益差异，明确专业版周期权益一致', async () => {
+  it('列出四个版本的权益差异，明确专业版周期权益一致', async () => {
     const w = mountView()
     await flushPromises()
-    expect(w.findAll('.membership-cards article')).toHaveLength(3)
+    expect(w.findAll('.membership-cards article')).toHaveLength(4)
     const database = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('数据库数据源'))!
-    expect(database.findAll('td').map(td => td.text())).toEqual(['— 不含', '✓ 支持', '✓ 支持'])
+    expect(database.findAll('td').map(td => td.text())).toEqual(['— 不含', '✓ 支持', '✓ 支持', '✓ 支持'])
     const templates = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('云端与共享模板'))!
-    expect(templates.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '✓ 支持'])
+    expect(templates.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '✓ 支持', '— 不含'])
+    const scripts = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('脚本与电子秤'))!
+    expect(scripts.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '✓ 支持', '✓ 支持'])
+    const dongle = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('定制加密狗'))!
+    expect(dongle.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '— 不含', '✓ 支持'])
+    const offlineRow = w.findAll('.membership-matrix tbody tr').find(row => row.text().includes('离线场景使用'))!
+    expect(offlineRow.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '— 不含', '✓ 支持'])
     expect(w.text()).toContain('仅订阅时长不同')
     expect(listPlans).not.toHaveBeenCalled()
-    expect(w.text()).not.toContain('¥')
+    // 企业版优惠套餐与离线VIP版价格直接展示（不依赖登录）
+    expect(w.text()).toContain('¥680')
+    expect(w.text()).toContain('¥1280')
+    expect(w.text()).toContain('¥160')
+    expect(w.text()).toContain('离线VIP版')
+    expect(w.text()).toContain('定制加密狗')
+    expect(w.find('routerlink[to="/support/contact"]').exists()).toBe(true)
+    // 个人用户（未登录 / 未认证企业）看到的是企业认证引导
+    expect(w.text()).toContain('认证为企业用户，享受企业版优惠')
+    expect(w.find('routerlink[to="/account/enterprise-cert"]').exists()).toBe(true)
+    expect(w.find('routerlink[to="/enterprise/plan/517"]').exists()).toBe(false)
+    // 专业版周期价格仍要求登录
+    expect(w.get('[data-testid="membership-price-login"]').text()).toContain('登录后查看价格')
     expect(w.find('.membership-period-button').exists()).toBe(false)
     expect(w.find('a[href="/enterprise/center"]').exists()).toBe(false)
-    expect(w.get('[data-testid="membership-price-login"]').text()).toContain('登录后查看价格')
     w.unmount()
+  })
+
+  it('企业 OWNER/管理员可点击企业套餐带席位数跳转，成员只看到由管理员续费', async () => {
+    auth.token = 'token'
+    loadSubscription.mockResolvedValue({ active: true, edition: 'enterprise', orgName: '测试企业' })
+    loadOrg.mockResolvedValue({ orgId: 88, orgName: '测试企业', role: 1 })
+    const ownerView = mountView()
+    await flushPromises()
+    expect(ownerView.find('routerlink[to="/enterprise/plan/517"]').exists()).toBe(false)
+    expect(ownerView.text()).not.toContain('认证为企业用户，享受企业版优惠')
+
+    await ownerView.find('[data-testid="enterprise-plan-5"]').trigger('click')
+    expect(push).toHaveBeenCalledWith({ path: '/enterprise/plan/517', query: { count: '5' } })
+    push.mockClear()
+    await ownerView.find('[data-testid="enterprise-plan-10"]').trigger('click')
+    expect(push).toHaveBeenCalledWith({ path: '/enterprise/plan/517', query: { count: '10' } })
+    push.mockClear()
+    await ownerView.find('[data-testid="enterprise-plan-custom"]').trigger('click')
+    expect(push).toHaveBeenCalledWith('/enterprise/plan/517')
+    ownerView.unmount()
+
+    loadOrg.mockResolvedValue({ orgId: 88, orgName: '测试企业', role: 3 })
+    const memberView = mountView()
+    await flushPromises()
+    expect(memberView.find('[data-testid="enterprise-plan-5"]').exists()).toBe(false)
+    expect(memberView.find('routerlink[to="/account/enterprise-cert"]').exists()).toBe(false)
+    expect(memberView.text()).toContain('由企业管理员统一购买、分配与续费')
+    memberView.unmount()
   })
 })
 
-it('退出登录后立即隐藏价格，迟到的套餐响应不能恢复购买入口', async () => {
+it('退出登录后立即隐藏专业版周期价格，迟到的套餐响应不能恢复购买入口', async () => {
   auth.token = 'token'
   loadSubscription.mockResolvedValue({ active: false, edition: null })
   let resolvePlans!: (value: typeof PLANS) => void
@@ -160,8 +210,8 @@ it('退出登录后立即隐藏价格，迟到的套餐响应不能恢复购买�
   await flushPromises()
   resolvePlans(PLANS)
   await flushPromises()
-  expect(w.text()).toContain('登录后查看价格')
-  expect(w.text()).not.toContain('¥')
+  expect(w.get('.membership-card--pro .membership-price').text()).toContain('登录后查看价格')
+  expect(w.text()).not.toContain('¥1.00')
   expect(w.find('.membership-period-button').exists()).toBe(false)
   w.unmount()
 })

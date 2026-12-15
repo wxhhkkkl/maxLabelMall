@@ -219,4 +219,7 @@ public interface ErrorCodeConstants {
     ErrorCode CUSTOMER_SERVICE_REPAIR_LIMIT = new ErrorCode(1_011_013_025, "最多同时提交 10 台设备的维修申请，请等待维修完成或取消后再提交");
     ErrorCode CUSTOMER_SERVICE_REPAIR_ORDER_NOT_COMPLETABLE = new ErrorCode(1_011_013_026, "当前维修订单不可完成（需已支付且已寄出/维修中，且未退款）");
 
+    //========== MaxLabel 企业版席位定价 1-011-014-000 ==========
+    ErrorCode ENTERPRISE_SEAT_COUNT_INVALID = new ErrorCode(1_011_014_000, "席位数必须大于 0");
+
 }

@@ -62,6 +62,9 @@ export const updateOrg = (data: OrgSaveVO) => request.put<boolean>({ url: '/memb
 export const updateOrgStatus = (id: number, status: number) =>
   request.put<boolean>({ url: '/member/org/update-status', data: { id, status } })
 
+export const dissolveOrg = (id: number) =>
+  request.post<boolean>({ url: '/member/org/dissolve', data: { id } })
+
 export const getOrgMemberPage = (params: {
   pageNo: number
   pageSize: number

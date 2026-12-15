@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getEnterprisePlan, type EnterprisePlan } from '@/api/enterprisePlan'
+import {
+  getEnterprisePlan,
+  getEnterpriseSeatPrice,
+  type EnterprisePlan,
+  type EnterpriseSeatPrice,
+} from '@/api/enterprisePlan'
 import { getMyOrg } from '@/api/org'
 import { hasVisibleContent, sanitizeRichText } from '@/utils/sanitize'
 
@@ -14,9 +19,12 @@ const currentSeats = ref(0)
 const loading = ref(true)
 const error = ref('')
 const purchaseError = ref('')
+const pricePreview = ref<EnterpriseSeatPrice | null>(null)
+const priceLoading = ref(false)
+const priceError = ref('')
+let priceSeq = 0
 
 const skuId = computed(() => Number(props.skuId))
-const totalPrice = computed(() => (plan.value ? plan.value.price * count.value : 0))
 const maxCount = computed(() => (plan.value?.stock && plan.value.stock > 0 ? plan.value.stock : 9999))
 const minCount = computed(() => Math.max(1, currentSeats.value))
 const isRenew = computed(() => route.query.renew === '1')
@@ -52,9 +60,40 @@ async function loadCurrentSeats(): Promise<void> {
   try {
     const org = await getMyOrg()
     currentSeats.value = org.seatTotal ?? 0
-    count.value = Math.max(1, currentSeats.value)
   } catch {
     currentSeats.value = 0
+  }
+  // 从套餐卡片带入的席位数优先；低于当前有效席位时仍以当前席位数为下限（Q75）
+  const selected = Number(route.query.count)
+  const base = Number.isFinite(selected) && selected >= 1
+    ? Math.floor(selected)
+    : Math.max(1, currentSeats.value)
+  count.value = Math.max(base, Math.max(1, currentSeats.value))
+}
+
+/** 价格由服务端计算（025）：前端只展示预览结果，不自行拼阶梯优惠 */
+async function loadPrice(): Promise<void> {
+  if (!plan.value || count.value < 1) {
+    pricePreview.value = null
+    return
+  }
+  const seq = ++priceSeq
+  priceLoading.value = true
+  priceError.value = ''
+  try {
+    const res = await getEnterpriseSeatPrice(plan.value.skuId, count.value)
+    if (seq === priceSeq) {
+      pricePreview.value = res
+    }
+  } catch (reason) {
+    if (seq === priceSeq) {
+      pricePreview.value = null
+      priceError.value = reason instanceof Error ? reason.message : '价格计算失败'
+    }
+  } finally {
+    if (seq === priceSeq) {
+      priceLoading.value = false
+    }
   }
 }
 
@@ -62,6 +101,10 @@ function buy(): void {
   if (!plan.value) return
   if (count.value < minCount.value) {
     purchaseError.value = `购买席位数不能少于当前 ${minCount.value} 个`
+    return
+  }
+  if (!pricePreview.value || priceError.value) {
+    purchaseError.value = priceError.value || '价格计算中，请稍候'
     return
   }
   purchaseError.value = ''
@@ -76,9 +119,14 @@ function buy(): void {
   })
 }
 
+watch(count, () => {
+  void loadPrice()
+})
+
 onMounted(async () => {
   await load()
   await loadCurrentSeats()
+  await loadPrice()
 })
 </script>
 
@@ -128,7 +176,22 @@ onMounted(async () => {
             {{ purchaseError }}
           </p>
           <p class="ent-plan-total">
-            合计：{{ priceLabel(totalPrice) }}
+            <template v-if="priceLoading">
+              合计计算中…
+            </template>
+            <template v-else-if="priceError">
+              {{ priceError }}
+            </template>
+            <template v-else-if="pricePreview">
+              合计：{{ priceLabel(pricePreview.payPrice) }}
+              <small v-if="pricePreview.discountPrice > 0">
+                原价 {{ priceLabel(pricePreview.originalPrice) }}，已优惠
+                {{ priceLabel(pricePreview.discountPrice) }}
+              </small>
+            </template>
+          </p>
+          <p v-if="pricePreview?.ruleTip" class="ent-plan-hint">
+            {{ pricePreview.ruleTip }}
           </p>
           <p class="ent-plan-hint">
             <span v-if="currentSeats > 0">

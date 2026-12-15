@@ -91,7 +91,8 @@ function closedHandler() {
 <template>
   <ElDialog
     v-bind="getBindValue"
-    :close-on-click-modal="true"
+    :close-on-click-modal="false"
+    :close-on-press-escape="false"
     :fullscreen="isFullscreen"
     :width="width"
     destroy-on-close

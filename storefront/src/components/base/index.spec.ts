@@ -157,7 +157,7 @@ describe('C8 MlAmountRow —— 分传入、元展示', () => {
   })
 })
 
-describe('C1 MlModal —— Esc 与点遮罩关闭', () => {
+describe('C1 MlModal —— 只有取消/× 关闭（默认不响应遮罩与 Esc）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -169,18 +169,18 @@ describe('C1 MlModal —— Esc 与点遮罩关闭', () => {
     expect(mount(MlModal, { props: { open: false } }).find('.ml-modal').exists()).toBe(false)
   })
 
-  it('Esc 关闭', async () => {
+  it('Esc 不关闭', async () => {
     const w = mount(MlModal, { props: { open: true, title: '选择优惠券' }, attachTo: document.body })
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await w.vm.$nextTick()
-    expect(w.emitted('close')).toBeTruthy()
+    expect(w.emitted('close')).toBeUndefined()
     w.unmount()
   })
 
-  it('点遮罩关闭', async () => {
+  it('默认点遮罩不关闭', async () => {
     const w = mount(MlModal, { props: { open: true } })
     await w.get('.ml-modal-mask').trigger('click')
-    expect(w.emitted('close')).toBeTruthy()
+    expect(w.emitted('close')).toBeUndefined()
   })
 
   it('点面板本体不关闭', async () => {
@@ -189,10 +189,16 @@ describe('C1 MlModal —— Esc 与点遮罩关闭', () => {
     expect(w.emitted('close')).toBeUndefined()
   })
 
-  it('closeOnMask=false 时点遮罩也不关闭', async () => {
-    const w = mount(MlModal, { props: { open: true, closeOnMask: false } })
+  it('点右上角 × 关闭', async () => {
+    const w = mount(MlModal, { props: { open: true } })
+    await w.get('.ml-modal-close').trigger('click')
+    expect(w.emitted('close')).toBeTruthy()
+  })
+
+  it('显式 closeOnMask=true 时点遮罩才关闭', async () => {
+    const w = mount(MlModal, { props: { open: true, closeOnMask: true } })
     await w.get('.ml-modal-mask').trigger('click')
-    expect(w.emitted('close')).toBeUndefined()
+    expect(w.emitted('close')).toBeTruthy()
   })
 })
 

@@ -20,3 +20,21 @@ export function listEnterprisePlans(): Promise<EnterprisePlan[]> {
 export function getEnterprisePlan(skuId: number): Promise<EnterprisePlan> {
   return get<EnterprisePlan>('/product/subscription-plan/enterprise/get', { skuId })
 }
+
+/** 企业版席位价格预览（服务端算价，前端不自行计算阶梯优惠） */
+export interface EnterpriseSeatPrice {
+  skuId: number
+  seats: number
+  unitPrice: number
+  originalPrice: number
+  discountPrice: number
+  payPrice: number
+  ruleTip: string
+}
+
+export function getEnterpriseSeatPrice(
+  skuId: number,
+  seats: number,
+): Promise<EnterpriseSeatPrice> {
+  return get<EnterpriseSeatPrice>('/trade/order/enterprise-seat-price', { skuId, seats })
+}

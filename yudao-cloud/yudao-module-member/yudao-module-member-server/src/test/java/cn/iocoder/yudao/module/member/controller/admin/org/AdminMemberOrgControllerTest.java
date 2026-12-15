@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.member.controller.admin.org;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgIdReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgSaveReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.org.vo.MaxLabelOrgStatusReqVO;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
@@ -99,6 +102,19 @@ public class AdminMemberOrgControllerTest {
 
         ServiceException exception = assertThrows(ServiceException.class, () -> controller.get(99L));
         assertEquals(MEMBER_ORG_NOT_EXISTS.getCode(), exception.getCode());
+    }
+
+    @Test
+    void dissolve_delegatesWithOperator() {
+        MaxLabelOrgIdReqVO req = new MaxLabelOrgIdReqVO();
+        req.setId(88L);
+
+        try (MockedStatic<SecurityFrameworkUtils> mocked = mockStatic(SecurityFrameworkUtils.class)) {
+            mocked.when(SecurityFrameworkUtils::getLoginUserId).thenReturn(1001L);
+
+            assertTrue(controller.dissolve(req).getData());
+            verify(orgService).dissolveOrg(88L, 1001L);
+        }
     }
 
 }

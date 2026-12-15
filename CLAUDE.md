@@ -20,6 +20,10 @@ specs/019-product-browse-level/plan.md
   **企业授权订单用户端不允许退款**，运营后台保留人工通道（Q79）
   📌 2026-10-27：**个人会员订阅订单用户端同样不允许退款**（后台保留人工通道）；纯虚拟订阅订单
   支付成功后直接置为「已完成」，历史已支付待发货订阅单由 `024` 迁移补成已完成（Q82）
+  📌 **2026-12-09 解散企业（Q83）**：管理端「企业详情」新增「解散企业」，仅当企业只剩 OWNER
+  一人时允许（复用 `member:org:update`，无新 SQL/权限点）；解散 = 撤销全部席位 + 物理删除
+  成员关系 + 软删除企业主体，授权批次/订单/共享内容保留留档；解散后该会员回到个人账号，
+  可购买个人订阅或重新加入/创建企业
 
 当前特性（019 商品浏览等级：与会员等级关联）：
 - specs/019-product-browse-level/{spec,plan,research,data-model,tasks,quickstart}.md
@@ -102,6 +106,39 @@ specs/019-product-browse-level/plan.md
   后台代申请写订单日志「后台代客户申请发票」（`ADMIN_APPLY_INVOICE`）
   📌 修订 017 FR-465「不代客申请发票」；客户仍可在 C 端支付后自助补开
   📌 回滚：回退后端 + 管理端本次改动；已创建的发票申请属 006 既有数据，不需要清理
+
+当前特性（024 个人用户企业认证：个人申请 → 运营审核 → 成为企业 OWNER）：
+- specs/024-enterprise-certification/{spec,plan,research,data-model,tasks,quickstart}.md
+- specs/024-enterprise-certification/contracts/{app-api,admin-api}.md
+  ⚠️ **上线顺序**：先执行 `sql/mysql/053-enterprise-certification.sql`（新表 `maxlabel_org_certification`
+  + `maxlabel_org.credit_code` + 「企业认证审核」菜单/权限），再发后端 → 管理端（管理员重新登录）
+  → 门面站；桌面端 / 小程序无需发版
+  📌 口径：个人中心「企业认证」提交企业名称 / 统一社会信用代码 / 联系人姓名（选填，无手机号）
+  （Q173~Q176，2026-12-15 修订 Q174）；一人同一时刻最多一条待审核；已属于企业的会员不能申请；
+  本期不上传营业执照
+  📌 审核通过 = 同一事务内新建 `maxlabel_org` + 申请人设为唯一 OWNER + 申请置已通过；
+  **不发放授权或席位**，之后按 012 自行购买企业授权
+  📌 同名或同统一社会信用代码的**未删除**企业存在时，通过被拒绝，交运营人工处理；
+  企业解散（Q83）后可重新认证
+  📌 管理端「软件管理 → 企业认证审核」：查询 `member:org-cert:query`，审核 `member:org-cert:review`；
+  053 已复制「企业管理」已授权角色
+  📌 回滚：三端回退 + 删除 `member:org-cert:%` 菜单/授权 + `DROP TABLE maxlabel_org_certification`
+  + `ALTER TABLE maxlabel_org DROP COLUMN credit_code`（先导出认证历史与信用代码）
+
+当前特性（025 企业版席位价格阶梯优惠）：
+- specs/025-enterprise-seat-pricing/{spec,plan,research,data-model,tasks,quickstart}.md
+- specs/025-enterprise-seat-pricing/contracts/app-api.md
+  ⚠️ **上线顺序**：先执行 `sql/mysql/054-enterprise-seat-pricing.sql`（把企业 SKU 售价配成 ¥160/席/年），
+  再发后端 → 门面站；管理端不变，**无表结构/菜单/权限变更**
+  📌 口径（Q177）：N = 购买后的总席位数；N<5 → 160×N；5≤N<10 → 680+(N−5)×160；
+  N≥10 → 1280+(N−10)×160（5 席 ¥680、10 席 ¥1280 为优惠价）；周期固定 12 个月
+  📌 不拆套餐 SKU：仍是一个按席位 SKU；优惠在贸易价格计算器 `TradeEnterpriseSeatPriceCalculator`
+  中按席位数自动计算（`EnterpriseSeatPricing` 是唯一公式），计入订单「促销优惠」；
+  结算与下单共用同一结果；续费沿用 Q75/Q78 折算不变
+  📌 门面站企业授权页通过 `GET /app-api/trade/order/enterprise-seat-price` 预览原价/优惠/应付，
+  前端**不自行算价**；企业中心已有席位时按钮为「续费 / 调整席位」（带 `renew=1`）
+  📌 注意：按公式 9 席 ¥1320、10 席 ¥1280（10 席比 9 席便宜 ¥40，所有者知悉）
+  📌 回滚：三端回退 + 把企业 SKU/SPU 价格改回 138000
 
 📌 **2026-11-18 订单中心一级目录 + 订单列表拆两菜单**（无新表、无加列）：
 - 上线顺序：先执行 `sql/mysql/046-order-center-top-level.sql`（「订单中心」从 MALL 下移到根，

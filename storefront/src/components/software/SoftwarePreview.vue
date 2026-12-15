@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import MlModal from '@/components/base/MlModal.vue'
 import ProductLabelPreview from './ProductLabelPreview.vue'
+defineProps<{ staticPreview?: boolean }>()
 const enlarged = ref(false)
 </script>
 <template>
@@ -10,8 +11,8 @@ const enlarged = ref(false)
       <img src="/assets/software/editor-preview.webp" alt="" width="2019" height="1236">
       <div class="preview-paper"><ProductLabelPreview canvas /></div>
     </div>
-    <button class="preview-enlarge" type="button" @click="enlarged = true">放大查看标签 ↗</button>
-    <Teleport to="body"><div class="software-preview-dialog"><MlModal :open="enlarged" title="产品标签细节 · 矢量示意" @close="enlarged = false"><div class="preview-label-detail"><ProductLabelPreview /></div><template #foot><button class="preview-close" type="button" @click="enlarged = false">关闭预览</button></template></MlModal></div></Teleport>
+    <button v-if="!staticPreview" class="preview-enlarge" type="button" @click="enlarged = true">放大查看标签 ↗</button>
+    <Teleport v-if="!staticPreview" to="body"><div class="software-preview-dialog"><MlModal :open="enlarged" title="产品标签细节 · 矢量示意" @close="enlarged = false"><div class="preview-label-detail"><ProductLabelPreview /></div><template #foot><button class="preview-close" type="button" @click="enlarged = false">关闭预览</button></template></MlModal></div></Teleport>
   </div>
 </template>
 <style scoped>

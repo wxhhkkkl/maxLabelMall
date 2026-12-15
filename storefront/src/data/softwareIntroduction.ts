@@ -6,9 +6,9 @@ export const coatingExamples: CoatingExample[] = [
   { name: '罩光清漆', color: '透明', batch: 'TL-003', swatch: '#E3E9F4' },
 ]
 export const softwareExperiences = [
-  { title: '直观地设计', description: '文字、条码与图片，在画布中清楚组织。', path: 'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M16 3l5 5M9 15l2-5L19 2l3 3-8 8-5 2Z' },
-  { title: '有序地准备数据', description: '让单据字段与标签内容建立对应。', path: 'M3 3h18v18H3V3ZM3 9h18M9 9v12M15 9v12M3 15h18' },
-  { title: '从容地完成打印', description: '先看预览，再按照设置输出。', path: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6v-7ZM17 12h1' },
+  { title: '可视化设计', description: '拖放文字、条码和图片，调整位置与尺寸。', path: 'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M16 3l5 5M9 15l2-5L19 2l3 3-8 8-5 2Z' },
+  { title: '数据库连接', description: '支持 SQL Server、MySQL 和 SQLite。', path: 'M3 3h18v18H3V3ZM3 9h18M9 9v12M15 9v12M3 15h18' },
+  { title: '批量打印', description: '预览标签内容，按数据记录连续打印。', path: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6v-7ZM17 12h1' },
 ]
 export const softwareApplications = [
   { title: '涂料产品标', description: '型号、色号与批次，随成品一起交付。', image: '/assets/software/paint.webp', alt: '蓝盖白色涂料桶，标签展示型号 WX-210、色号 RAL7035 与批次 TL-001' },

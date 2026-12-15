@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import SoftwarePreview from '@/components/software/SoftwarePreview.vue'
+</script>
+
 <template>
   <section
     class="home-banner"
@@ -12,6 +16,11 @@
         height="809"
         fetchpriority="high"
       >
+      <svg class="home-laptop-screen" viewBox="0 0 2016 1222" aria-hidden="true" focusable="false">
+        <foreignObject x="414" y="264" width="712" height="436">
+          <SoftwarePreview static-preview />
+        </foreignObject>
+      </svg>
     </div>
     <div class="home-banner-container">
       <div class="home-banner-copy">
@@ -38,11 +47,11 @@
             class="home-banner-secondary"
             to="/software"
           >
-            了解标签软件 <span aria-hidden="true">→</span>
+            下载标签软件 <span aria-hidden="true">→</span>
           </RouterLink>
         </div>
         <p class="home-banner-software-note">
-          MaxLabel 软件开发中 · 敬请期待
+          MaxLabel 现已上线 · 注册 / 登录即可下载
         </p>
       </div>
     </div>
@@ -52,7 +61,29 @@
 <style scoped>
 .home-banner { position: relative; isolation: isolate; background: linear-gradient(110deg, #F5F8FF, #EAF1FF); overflow: hidden; }
 .home-banner-devices { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 63%; }
-.home-banner-image { width: 100%; height: auto; aspect-ratio: 1.65; object-fit: cover; object-position: right center; mask-image: linear-gradient(90deg, transparent, #000 3%), linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
+/* 在固定坐标系内将编辑器四角投影至屏幕内框，随横幅等比缩放。 */
+.home-laptop-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.home-laptop-screen foreignObject { overflow: visible; }
+.home-laptop-screen .software-preview {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  transform-origin: top left;
+  /* 以左上为原点，右上 (712,11)、右下 (661,485)、左下 (-59,435)。 */
+  transform: matrix3d(
+    .919495, .014206, 0, -.000113069,
+    -.133046, .980931, 0, -.000038563,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  );
+}
+.home-banner-image { display: block; width: 100%; height: auto; aspect-ratio: 1.65; object-fit: cover; object-position: right center; mask-image: linear-gradient(90deg, transparent, #000 3%), linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
 /* 与其余楼层同一个内容宽度（design.css 的 `.home-floor`）：1600 上限 + 两侧 48px */
 .home-banner-container { display: flex; align-items: center; min-height: 570px; width: min(1600px, calc(100% - 96px)); margin-inline: auto; padding-block: 56px; }
 .home-banner-copy { width: 34%; max-width: 440px; }

@@ -152,17 +152,12 @@ describe('软件套餐功能对比', () => {
     expect(offlineRow.findAll('td').map(td => td.text())).toEqual(['— 不含', '— 不含', '— 不含', '✓ 支持'])
     expect(w.text()).toContain('仅订阅时长不同')
     expect(listPlans).not.toHaveBeenCalled()
-    // 企业版优惠套餐与离线VIP版价格直接展示（不依赖登录）
-    expect(w.text()).toContain('¥680')
-    expect(w.text()).toContain('¥1280')
-    expect(w.text()).toContain('¥160')
+    expect(w.text()).not.toContain('¥')
     expect(w.text()).toContain('离线VIP版')
-    expect(w.text()).toContain('定制加密狗')
-    expect(w.find('routerlink[to="/support/contact"]').exists()).toBe(true)
-    // 个人用户（未登录 / 未认证企业）看到的是企业认证引导
-    expect(w.text()).toContain('认证为企业用户，享受企业版优惠')
-    expect(w.find('routerlink[to="/account/enterprise-cert"]').exists()).toBe(true)
-    expect(w.find('routerlink[to="/enterprise/plan/517"]').exists()).toBe(false)
+    expect(w.find('routerlink[to="/account/enterprise-cert"]').exists()).toBe(false)
+    await w.get('.membership-matrix input').setValue(true)
+    expect(w.get('.membership-matrix').text()).not.toContain('标签编辑与打印')
+    expect(w.get('.membership-matrix').text()).toContain('定制加密狗')
     // 专业版周期价格仍要求登录
     expect(w.get('[data-testid="membership-price-login"]').text()).toContain('登录后查看价格')
     expect(w.find('.membership-period-button').exists()).toBe(false)
@@ -179,6 +174,9 @@ describe('软件套餐功能对比', () => {
     expect(ownerView.find('routerlink[to="/enterprise/plan/517"]').exists()).toBe(false)
     expect(ownerView.text()).not.toContain('认证为企业用户，享受企业版优惠')
 
+    expect(ownerView.get('.membership-card--enterprise').text()).toContain('¥680')
+    expect(ownerView.get('.membership-card--offline').text()).toContain('¥1280')
+    expect(ownerView.get('.membership-card--enterprise').text()).toContain('¥160')
     await ownerView.find('[data-testid="enterprise-plan-5"]').trigger('click')
     expect(push).toHaveBeenCalledWith({ path: '/enterprise/plan/517', query: { count: '5' } })
     push.mockClear()

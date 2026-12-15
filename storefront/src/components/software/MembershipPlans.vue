@@ -280,7 +280,7 @@ watch(
 
         <article class="membership-card membership-card--pro">
           <div class="membership-card-head">
-            <h3>专业版 <span class="membership-badge">推荐</span></h3>
+            <h3>专业版</h3>
             <p class="membership-desc">批量打印与数据管理</p>
             <div class="membership-price">
               <button v-if="!userStore.isLogin" data-testid="membership-price-login" type="button" @click="openLogin">登录后查看价格</button>
@@ -317,7 +317,7 @@ watch(
         </article>
         <article class="membership-card membership-card--enterprise">
           <div class="membership-card-head">
-            <h3>企业版</h3>
+            <h3>企业版 <span class="membership-badge">推荐</span></h3>
             <p class="membership-desc">团队协作与集中管理</p>
             <div class="membership-price">
               <button v-if="!userStore.isLogin" type="button" @click="openLogin">登录后查看价格</button>
@@ -456,7 +456,7 @@ watch(
   border-radius: 16px;
   background: linear-gradient(#f7faff,white 150px);
 }
-.membership-card--pro {
+.membership-card--enterprise {
   border-color: #3982ea;
   background: linear-gradient(#e8f2ff,white 175px);
   box-shadow: 0 6px 22px #1769dc12;
@@ -513,8 +513,8 @@ watch(
 .membership-matrix thead th, .membership-matrix thead th:first-child { background: #edf3fc; font-size: 16px; padding-block: 17px; }
 .membership-matrix tbody th { font-weight: 500; }
 .membership-matrix tbody :is(th,td) { border-top: 1px solid #e7edf6; }
-.membership-matrix tr > :nth-child(3) { color: #125bc0; background: #f4f9ff; }
-.membership-matrix thead tr > :nth-child(3) { background: #deecff; }
+.membership-matrix tr > :nth-child(4) { color: #125bc0; background: #f4f9ff; }
+.membership-matrix thead tr > :nth-child(4) { background: #deecff; }
 .membership-matrix tbody tr:hover > * { background: #edf5ff; }
 .membership-yes, .membership-no { display: inline-block; font-size: 17px; line-height: 22px; color: #9cabbe; }
 .membership-yes { color: #1564cc; font-weight: bold; }

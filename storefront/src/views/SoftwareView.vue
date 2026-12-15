@@ -140,6 +140,9 @@ function closePicker(event: FocusEvent) {
             <div><h3>{{ item.title }}</h3><p>{{ item.description }}</p></div>
           </div>
       </section>
+      <section id="software-plans" class="software-inline-plans" aria-label="软件套餐与功能对比">
+        <MembershipPlans embedded />
+      </section>
       <section class="software-applications" aria-labelledby="applications-title">
         <h2 id="applications-title">不同场景的标签设计</h2>
         <div class="application-grid">
@@ -178,9 +181,6 @@ function closePicker(event: FocusEvent) {
           <CoatingLabel v-for="product in coatingExamples" :key="product.batch"
             :product="product" :class="{ active: activeBatch === product.batch }" />
         </div>
-      </section>
-      <section id="software-plans" class="software-inline-plans" aria-label="软件套餐与功能对比">
-        <MembershipPlans embedded />
       </section>
     </div>
   </div>

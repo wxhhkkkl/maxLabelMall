@@ -69,7 +69,7 @@
 .experience-icon svg { display: block; width: 29px; }
 .software-page h3 { font-size: 20px; }
 .experience-item p,.application-example p,.data-source p { color: var(--muted); font-size: 14px; margin-top: 5px; }
-.software-applications { padding-block: 64px; }
+.software-applications { padding-bottom: 64px; }
 .application-grid { gap: 24px; margin-top: 26px; }
 .application-example img { display: block; width: 100%; height: auto; border-radius: 14px; margin-bottom: 16px; }
 .software-data { background: #f0f6ff; display: grid; grid-template-columns: 40% 54%; gap: 6%; padding: 4%; align-items: center; border-radius: 20px; }
@@ -80,6 +80,7 @@
 .data-source tbody tr.active { background: #d9eaff; color: #104eae; font-weight: 600; }
 .data-labels { gap: 12px; }
 .data-labels .active { border-color: var(--blue); box-shadow: 0 10px 26px #1266d826; transform: translateY(-8px); }
+.software-page { padding-bottom: clamp(38px, 6vw, 76px); }
 .software-inline-plans { padding-block: 76px; scroll-margin-top: 60px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1150px) {
@@ -107,7 +108,8 @@
   .experience-item { display: flex; align-items: center; gap: 14px; }
   .experience-icon { margin: 0; }
   .software-page h3 { font-size: 18px; }
-  .software-applications,.software-inline-plans { padding-block: 38px; }
+  .software-applications { padding-bottom: 38px; }
+  .software-inline-plans { padding-block: 38px; }
   .software-data { padding: 24px 14px; gap: 20px; }
   .data-source :is(th,td) { padding: 10px 6px; }
   .data-labels .coating-label:not(.active) { display: none; }

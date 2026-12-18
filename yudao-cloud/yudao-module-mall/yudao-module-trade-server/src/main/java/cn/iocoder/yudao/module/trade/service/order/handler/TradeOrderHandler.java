@@ -56,6 +56,20 @@ public interface TradeOrderHandler {
     default void afterCancelOrderItem(TradeOrderDO order, TradeOrderItemDO orderItem) {}
 
     /**
+     * 售后成功（退款完成）后
+     *
+     * 默认沿用 {@link #afterCancelOrderItem}；需要区分退款金额的处理器可以覆盖本方法
+     * （例如权益类：仅订单项全额退款才回滚，部分退款不回滚）。
+     *
+     * @param order 订单
+     * @param orderItem 订单项
+     * @param refundPrice 本次售后退款金额（分）
+     */
+    default void afterAfterSaleSuccess(TradeOrderDO order, TradeOrderItemDO orderItem, Integer refundPrice) {
+        afterCancelOrderItem(order, orderItem);
+    }
+
+    /**
      * 订单发货前
      *
      * @param order 订单

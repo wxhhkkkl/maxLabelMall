@@ -7,6 +7,9 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
+import cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi;
+import cn.iocoder.yudao.module.member.api.org.MemberOrgApi;
+import cn.iocoder.yudao.module.member.api.subscription.MemberSubscriptionApi;
 import cn.iocoder.yudao.module.pay.api.refund.PayRefundApi;
 import cn.iocoder.yudao.module.pay.api.refund.dto.PayRefundCreateReqDTO;
 import cn.iocoder.yudao.module.pay.api.refund.dto.PayRefundRespDTO;
@@ -80,6 +83,12 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     private PayRefundApi payRefundApi;
     @Resource
     private CombinationRecordApi combinationRecordApi;
+    @Resource
+    private MemberSubscriptionApi memberSubscriptionApi;
+    @Resource
+    private MemberOrgApi memberOrgApi;
+    @Resource
+    private MemberDongleApi memberDongleApi;
 
     @Resource
     private TradeOrderProperties tradeOrderProperties;
@@ -129,12 +138,22 @@ public class AfterSaleServiceImpl implements AfterSaleService {
         if (order == null) {
             throw exception(ORDER_NOT_FOUND);
         }
-        // 2. 只允许代客订单
-        if (order.getAgentUserId() == null) {
-            throw exception(AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER);
-        }
-        // 3. 复用其余校验；allowAgentOrder=true 跳过用户端三类退款守卫
+        // 2. 复用其余校验；allowAgentOrder=true 跳过用户端三类退款守卫
         validateOrderItemApplicable(orderItem, order, createReqVO, true);
+        // 3. 授权订单只允许退最近一期（退款回滚权益依赖最近一期语义）
+        if (order.getMaxlabelOrgId() != null) {
+            if (!Boolean.TRUE.equals(memberOrgApi.canRollbackByOrderItem(orderItem.getId()).getCheckedData())) {
+                throw exception(LICENSE_ORDER_REFUND_NOT_LATEST);
+            }
+        } else if (Boolean.TRUE.equals(order.getMaxlabelSubscription())) {
+            if (!Boolean.TRUE.equals(memberSubscriptionApi.canRollbackByOrderItem(orderItem.getId()).getCheckedData())) {
+                throw exception(LICENSE_ORDER_REFUND_NOT_LATEST);
+            }
+        } else if (order.getMaxlabelDongleId() != null) {
+            if (!Boolean.TRUE.equals(memberDongleApi.canRollbackByOrderItem(orderItem.getId()).getCheckedData())) {
+                throw exception(LICENSE_ORDER_REFUND_NOT_LATEST);
+            }
+        }
         return createAfterSale(createReqVO, orderItem).getId();
     }
 
@@ -159,8 +178,9 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     /**
      * 校验交易订单项是否可以申请售后（共享逻辑）
      *
-     * `allowAgentOrder=true` 仅用于后台代客售后：跳过「用户端不允许退款」的三类守卫；
-     * 其余校验（重复申请、金额上限、已支付、退货需已发货、拼团）一律保留。
+     * `allowAgentOrder=true` 仅用于后台代客售后（现已覆盖所有商品订单和授权订单）：
+     * 跳过「用户端不允许退款」的三类守卫；其余校验（重复申请、金额上限、已支付、
+     * 退货需已发货、拼团）一律保留。
      */
     private TradeOrderItemDO validateOrderItemApplicable(TradeOrderItemDO orderItem, TradeOrderDO order,
                                                          AppAfterSaleCreateReqVO createReqVO, boolean allowAgentOrder) {
@@ -183,6 +203,10 @@ public class AfterSaleServiceImpl implements AfterSaleService {
         // 个人会员订阅订单：同样不允许用户端退款（2026-10-27）。后台代客入口放行。
         if (!allowAgentOrder && Boolean.TRUE.equals(order.getMaxlabelSubscription())) {
             throw exception(SUBSCRIPTION_ORDER_REFUND_NOT_SUPPORTED);
+        }
+        // 加密狗授权订单：用户端不允许退款（026）。后台代客入口放行。
+        if (!allowAgentOrder && order.getMaxlabelDongleId() != null) {
+            throw exception(DONGLE_ORDER_REFUND_NOT_SUPPORTED);
         }
         // TODO 芋艿：超过一定时间，不允许售后
         // 已取消，无法发起售后

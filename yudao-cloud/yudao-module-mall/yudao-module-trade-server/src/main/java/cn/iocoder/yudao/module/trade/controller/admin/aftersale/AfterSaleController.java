@@ -96,7 +96,7 @@ public class AfterSaleController {
     }
 
     @PostMapping("/agent-create")
-    @Operation(summary = "代客发起售后")
+    @Operation(summary = "后台发起售后（代客发起售后）")
     @PreAuthorize("@ss.hasPermission('trade:after-sale:agent-create')")
     public CommonResult<Long> createAgentAfterSale(@Valid @RequestBody AppAfterSaleCreateReqVO createReqVO) {
         return success(afterSaleService.createAfterSaleByAdmin(getLoginUserId(), createReqVO));

@@ -98,6 +98,10 @@ public class TradeOrderDO extends BaseDO {
      */
     private Long maxlabelOrgId;
     /**
+     * MaxLabel 加密狗编号（加密狗授权订单快照；其他订单为 null）
+     */
+    private Long maxlabelDongleId;
+    /**
      * 是否 MaxLabel 个人会员订阅订单（下单时按订单项 SKU 命中个人计划快照）。
      * 用户端不允许退款；纯虚拟订单支付成功后直接完成。
      */

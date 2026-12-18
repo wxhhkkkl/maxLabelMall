@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgSeatMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.subscription.MemberSubscriptionMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.user.MemberUserMapper;
 import cn.iocoder.yudao.module.member.enums.org.MaxLabelOrgStatusEnum;
+import cn.iocoder.yudao.module.member.service.org.MaxLabelOrgLicenseService;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import jakarta.annotation.Resource;
 import org.springframework.dao.DuplicateKeyException;
@@ -65,6 +66,8 @@ public class MemberSubscriptionServiceImpl implements MemberSubscriptionService 
     private MaxLabelOrgMapper orgMapper;
     @Resource
     private MaxLabelOrgLicenseMapper orgLicenseMapper;
+    @Resource
+    private MaxLabelOrgLicenseService orgLicenseService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -88,7 +91,7 @@ public class MemberSubscriptionServiceImpl implements MemberSubscriptionService 
             throw exception(MEMBER_SUBSCRIPTION_PERIOD_INVALID);
         }
         // 排他 end_time 已是"最后有效日+1天 00:00"，续费起点直接取它的日期，不再 +1 天
-        LocalDateTime latestEndTime = subscriptionMapper.selectListByMemberId(reqDTO.getMemberId()).stream()
+        LocalDateTime latestEndTime = subscriptionMapper.selectNonRefundedListByMemberId(reqDTO.getMemberId()).stream()
                 .map(MemberSubscriptionDO::getEndTime)
                 .filter(Objects::nonNull)
                 .max(LocalDateTime::compareTo)
@@ -132,8 +135,8 @@ public class MemberSubscriptionServiceImpl implements MemberSubscriptionService 
         resp.setRemainingDays(0L);
         resp.setSourceType(1);
 
-        // 1. 个人来源
-        List<MemberSubscriptionDO> personalRows = subscriptionMapper.selectListByMemberId(memberId);
+        // 1. 个人来源（已退款的订阅行不参与权益）
+        List<MemberSubscriptionDO> personalRows = subscriptionMapper.selectNonRefundedListByMemberId(memberId);
         MemberSubscriptionDO latestPersonal = personalRows.stream()
                 .filter(row -> row.getEndTime() != null)
                 .max(Comparator.comparing(MemberSubscriptionDO::getEndTime))
@@ -221,7 +224,7 @@ public class MemberSubscriptionServiceImpl implements MemberSubscriptionService 
             return Collections.emptyMap();
         }
         Map<Long, MemberSubscriptionDO> result = new LinkedHashMap<>();
-        for (MemberSubscriptionDO row : subscriptionMapper.selectListByMemberIds(memberIds)) {
+        for (MemberSubscriptionDO row : subscriptionMapper.selectNonRefundedListByMemberIds(memberIds)) {
             MemberSubscriptionDO current = result.get(row.getMemberId());
             if (current == null || row.getEndTime().isAfter(current.getEndTime())) {
                 result.put(row.getMemberId(), row);
@@ -231,19 +234,37 @@ public class MemberSubscriptionServiceImpl implements MemberSubscriptionService 
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void markRefundedByOrder(Long orderId) {
         subscriptionMapper.update(null, new LambdaUpdateWrapper<MemberSubscriptionDO>()
                 .eq(MemberSubscriptionDO::getSourceOrderId, orderId)
                 .set(MemberSubscriptionDO::getRefunded, true));
-        orgLicenseMapper.updateRefundedByOrderId(orderId);
+        orgLicenseService.markRefundedByOrder(orderId);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void markRefundedByOrderItem(Long orderItemId) {
         subscriptionMapper.update(null, new LambdaUpdateWrapper<MemberSubscriptionDO>()
                 .eq(MemberSubscriptionDO::getSourceOrderItemId, orderItemId)
                 .set(MemberSubscriptionDO::getRefunded, true));
-        orgLicenseMapper.updateRefundedByOrderItemId(orderItemId);
+        orgLicenseService.markRefundedByOrderItem(orderItemId);
+    }
+
+    @Override
+    public boolean canRollbackByOrderItem(Long orderItemId) {
+        MemberSubscriptionDO row = subscriptionMapper.selectBySourceOrderItemId(orderItemId);
+        if (row == null) {
+            return true;
+        }
+        if (Boolean.TRUE.equals(row.getRefunded())) {
+            return false;
+        }
+        MemberSubscriptionDO latest = subscriptionMapper.selectNonRefundedListByMemberId(row.getMemberId()).stream()
+                .max(Comparator.comparing(MemberSubscriptionDO::getEndTime, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(MemberSubscriptionDO::getId))
+                .orElse(null);
+        return latest != null && Objects.equals(latest.getId(), row.getId());
     }
 
     private static void addEdition(Set<String> target, String edition) {

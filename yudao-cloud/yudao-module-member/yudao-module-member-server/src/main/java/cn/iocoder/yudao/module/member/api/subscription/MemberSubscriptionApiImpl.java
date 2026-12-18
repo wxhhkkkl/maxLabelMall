@@ -34,4 +34,9 @@ public class MemberSubscriptionApiImpl implements MemberSubscriptionApi {
         return success(true);
     }
 
+    @Override
+    public CommonResult<Boolean> canRollbackByOrderItem(Long orderItemId) {
+        return success(subscriptionService.canRollbackByOrderItem(orderItemId));
+    }
+
 }

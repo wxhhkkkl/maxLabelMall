@@ -19,6 +19,7 @@ public enum MaxLabelSubscriptionScopeEnum implements ArrayValuable<Integer> {
 
     PERSONAL(1, "个人"),
     ENTERPRISE(2, "企业"),
+    DONGLE(3, "加密狗"),
     ;
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(MaxLabelSubscriptionScopeEnum::getScope).toArray(Integer[]::new);

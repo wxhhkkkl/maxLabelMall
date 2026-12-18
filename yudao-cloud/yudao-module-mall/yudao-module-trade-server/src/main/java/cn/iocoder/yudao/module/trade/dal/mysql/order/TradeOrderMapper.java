@@ -139,10 +139,12 @@ public interface TradeOrderMapper extends BaseMapperX<TradeOrderDO> {
                                                                  Boolean license) {
         if (Boolean.TRUE.equals(license)) {
             query.and(w -> w.isNotNull(TradeOrderDO::getMaxlabelOrgId)
-                    .or().eq(TradeOrderDO::getMaxlabelSubscription, true));
+                    .or().eq(TradeOrderDO::getMaxlabelSubscription, true)
+                    .or().isNotNull(TradeOrderDO::getMaxlabelDongleId));
         } else if (Boolean.FALSE.equals(license)) {
             query.and(w -> w.isNull(TradeOrderDO::getMaxlabelOrgId)
-                    .eq(TradeOrderDO::getMaxlabelSubscription, false));
+                    .eq(TradeOrderDO::getMaxlabelSubscription, false)
+                    .isNull(TradeOrderDO::getMaxlabelDongleId));
         }
         return query;
     }
@@ -152,10 +154,12 @@ public interface TradeOrderMapper extends BaseMapperX<TradeOrderDO> {
                                                               Boolean license) {
         if (Boolean.TRUE.equals(license)) {
             query.and(w -> w.isNotNull(TradeOrderDO::getMaxlabelOrgId)
-                    .or().eq(TradeOrderDO::getMaxlabelSubscription, true));
+                    .or().eq(TradeOrderDO::getMaxlabelSubscription, true)
+                    .or().isNotNull(TradeOrderDO::getMaxlabelDongleId));
         } else if (Boolean.FALSE.equals(license)) {
             query.and(w -> w.isNull(TradeOrderDO::getMaxlabelOrgId)
-                    .eq(TradeOrderDO::getMaxlabelSubscription, false));
+                    .eq(TradeOrderDO::getMaxlabelSubscription, false)
+                    .isNull(TradeOrderDO::getMaxlabelDongleId));
         }
         return query;
     }

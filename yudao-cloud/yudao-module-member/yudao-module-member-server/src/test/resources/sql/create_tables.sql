@@ -318,6 +318,7 @@ CREATE TABLE IF NOT EXISTS "maxlabel_org_license"
     "license_grant_id"     bigint NULL DEFAULT NULL,
     "refunded"             bit NOT NULL DEFAULT FALSE,
     "folded_time"          datetime NULL DEFAULT NULL,
+    "folded_by_license_id" bigint NULL DEFAULT NULL,
     "creator"              varchar DEFAULT '',
     "create_time"          datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updater"              varchar DEFAULT '',

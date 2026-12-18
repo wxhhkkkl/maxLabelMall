@@ -31,7 +31,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * 钉住的都是会赔钱或赔信任的点：顺延口径、上限、企业无批次、停用企业、理由必填、失败不留痕。
  */
-@Import({LicenseGrantServiceImpl.class, cn.iocoder.yudao.module.member.service.subscription.MemberSubscriptionServiceImpl.class})
+@Import({LicenseGrantServiceImpl.class,
+        cn.iocoder.yudao.module.member.service.subscription.MemberSubscriptionServiceImpl.class,
+        cn.iocoder.yudao.module.member.service.org.MaxLabelOrgLicenseServiceImpl.class,
+        cn.iocoder.yudao.module.member.service.org.MaxLabelOrgServiceImpl.class})
 public class LicenseGrantServiceImplTest extends BaseDbUnitTest {
 
     @Resource

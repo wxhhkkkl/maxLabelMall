@@ -169,6 +169,7 @@ public interface TradeOrderConvert {
     /** 再次购买：仅普通商品单；定制 / 企业授权 / 订阅单都走各自流程。 */
     default boolean canReorder(TradeOrderDO order) {
         return order.getMaxlabelOrgId() == null
+                && order.getMaxlabelDongleId() == null
                 && !Boolean.TRUE.equals(order.getMaxlabelSubscription())
                 && !Boolean.TRUE.equals(order.getCustomization());
     }
@@ -201,6 +202,8 @@ public interface TradeOrderConvert {
         // 企业授权 / 个人会员订阅订单：前端据此隐藏「申请退款」入口（Q79 / 2026-10-27）
         orderVO.setEnterprise(order.getMaxlabelOrgId() != null);
         orderVO.setSubscription(Boolean.TRUE.equals(order.getMaxlabelSubscription()));
+        orderVO.setDongle(order.getMaxlabelDongleId() != null);
+        orderVO.setMaxlabelDongleId(order.getMaxlabelDongleId());
         orderVO.setAgentCreated(order.getAgentUserId() != null);
         orderVO.setCanReorder(canReorder(order));
         if (StrUtil.isNotEmpty(order.getPayChannelCode())) {

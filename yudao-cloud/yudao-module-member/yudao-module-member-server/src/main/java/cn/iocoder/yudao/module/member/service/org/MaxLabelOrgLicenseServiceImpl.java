@@ -4,7 +4,9 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgLicenseGrantReqDTO;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgLicenseDO;
+import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgSeatDO;
 import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgLicenseMapper;
+import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgSeatMapper;
 import jakarta.annotation.Resource;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.MEMBER_ORG_RENEWAL_SEATS_TOO_FEW;
@@ -34,6 +37,8 @@ public class MaxLabelOrgLicenseServiceImpl implements MaxLabelOrgLicenseService 
 
     @Resource
     private MaxLabelOrgLicenseMapper licenseMapper;
+    @Resource
+    private MaxLabelOrgSeatMapper seatMapper;
     @Resource
     private MaxLabelOrgService orgService;
 
@@ -140,13 +145,77 @@ public class MaxLabelOrgLicenseServiceImpl implements MaxLabelOrgLicenseService 
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void markRefundedByOrder(Long orderId) {
-        licenseMapper.updateRefundedByOrderId(orderId);
+        for (MaxLabelOrgLicenseDO batch : licenseMapper.selectListByOrderId(orderId)) {
+            rollbackBatch(batch);
+        }
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void markRefundedByOrderItem(Long orderItemId) {
-        licenseMapper.updateRefundedByOrderItemId(orderItemId);
+        rollbackBatch(licenseMapper.selectBySourceOrderItemId(orderItemId));
+    }
+
+    @Override
+    public boolean canRollbackByOrderItem(Long orderItemId) {
+        MaxLabelOrgLicenseDO batch = licenseMapper.selectBySourceOrderItemId(orderItemId);
+        if (batch == null) {
+            return true;
+        }
+        if (Boolean.TRUE.equals(batch.getRefunded()) || batch.getFoldedTime() != null) {
+            return false;
+        }
+        MaxLabelOrgLicenseDO latest = licenseMapper.selectLatestNonRefundedByOrgId(batch.getOrgId());
+        return latest != null && Objects.equals(latest.getId(), batch.getId());
+    }
+
+    /**
+     * 全额退款回滚一个企业授权批次：
+     * 1. 标记 refunded；
+     * 2. 恢复被它折算的旧批次（复购/续费场景）；
+     * 3. 容量下降后，超额席位从最近分配的撤起。
+     */
+    private void rollbackBatch(MaxLabelOrgLicenseDO batch) {
+        if (batch == null) {
+            return;
+        }
+        orgService.lockOrg(batch.getOrgId());
+        MaxLabelOrgLicenseDO current = licenseMapper.selectById(batch.getId());
+        if (current == null || Boolean.TRUE.equals(current.getRefunded())) {
+            return;
+        }
+        licenseMapper.updateById(new MaxLabelOrgLicenseDO().setId(current.getId()).setRefunded(true));
+        int restored = licenseMapper.updateUnfoldedByFoldedBy(current.getId());
+        if (restored == 0 && current.getFoldedTime() == null && current.getCreateTime() != null) {
+            // 兼容 055 之前没有记录 folded_by_license_id 的折算关系
+            MaxLabelOrgLicenseDO previous = licenseMapper.selectLatestFoldedBefore(
+                    current.getOrgId(), current.getCreateTime());
+            if (previous != null) {
+                licenseMapper.updateUnfoldedById(previous.getId());
+            }
+        }
+        revokeExcessSeats(current.getOrgId());
+    }
+
+    private void revokeExcessSeats(Long orgId) {
+        LocalDateTime now = LocalDateTime.now();
+        int capacity = licenseMapper.selectUnexpiredNonRefundedListByOrgId(orgId, now).stream()
+                .mapToInt(row -> row.getSeatsTotal() == null ? 0 : row.getSeatsTotal())
+                .max().orElse(0);
+        List<MaxLabelOrgSeatDO> activeSeats = seatMapper.selectActiveListByOrgId(orgId);
+        int excess = activeSeats.size() - capacity;
+        if (excess <= 0) {
+            return;
+        }
+        activeSeats.sort(Comparator
+                .comparing(MaxLabelOrgSeatDO::getAssignedTime, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(MaxLabelOrgSeatDO::getId, Comparator.reverseOrder()));
+        for (int i = 0; i < excess; i++) {
+            MaxLabelOrgSeatDO seat = activeSeats.get(i);
+            seatMapper.updateRevokedByOrgIdAndMemberId(orgId, seat.getMemberId(), 2, 0L, now);
+        }
     }
 
     private void validateGrant(MemberOrgLicenseGrantReqDTO reqDTO) {

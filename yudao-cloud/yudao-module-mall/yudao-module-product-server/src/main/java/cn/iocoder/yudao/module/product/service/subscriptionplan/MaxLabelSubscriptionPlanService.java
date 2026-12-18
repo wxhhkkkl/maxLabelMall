@@ -33,6 +33,8 @@ public interface MaxLabelSubscriptionPlanService {
 
     List<AppMaxLabelSubscriptionPlanRespVO> getEnabledEnterprisePlanListWithProduct();
 
+    List<AppMaxLabelSubscriptionPlanRespVO> getEnabledDonglePlanListWithProduct();
+
     AppMaxLabelSubscriptionPlanRespVO getEnterprisePlanDetail(Long skuId);
 
 }

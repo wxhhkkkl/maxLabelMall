@@ -26,4 +26,20 @@ public interface RedisKeyConstants {
      */
     String WECHAT_LOGIN_STATE = "wechat_login_state:%s";
 
+    /**
+     * 会员当前有效的桌面端会话
+     * <p>
+     * KEY 格式：member_desktop_session:{memberId}
+     * VALUE 数据类型：String 会话 JSON（accessToken / refreshToken）
+     */
+    String MEMBER_DESKTOP_SESSION = "member_desktop_session:%s";
+
+    /**
+     * 被另一台电脑顶掉的桌面端刷新令牌（用于下次刷新时返回“已在其他设备登录”）
+     * <p>
+     * KEY 格式：member_desktop_session_kicked:{refreshToken}
+     * VALUE 数据类型：String "1"
+     */
+    String MEMBER_DESKTOP_SESSION_KICKED = "member_desktop_session_kicked:%s";
+
 }

@@ -12,10 +12,12 @@ import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgSeatMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.subscription.MemberSubscriptionMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.user.MemberUserMapper;
+import cn.iocoder.yudao.module.member.service.org.MaxLabelOrgLicenseService;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,6 +43,8 @@ public class MemberSubscriptionServiceImplTest extends BaseDbUnitTest {
     private MaxLabelOrgSeatMapper orgSeatMapper;
     @Resource
     private MaxLabelOrgLicenseMapper orgLicenseMapper;
+    @MockitoBean
+    private MaxLabelOrgLicenseService orgLicenseService;
 
     private Long memberId;
     private Long orderItemId = 9001L;
@@ -163,6 +167,46 @@ public class MemberSubscriptionServiceImplTest extends BaseDbUnitTest {
         assertTrue(current.getActive());
         assertEquals(LocalDate.now(), current.getStartDate());
         assertEquals(LocalDate.now().plusMonths(1), current.getEndDate());
+    }
+
+    // ==================== 授权订单退款权益回滚 ====================
+
+    @Test
+    void refundedPersonalRowIsIgnoredByCurrentAndRenewalStart() {
+        MemberSubscriptionDO first = subscriptionService.grant(request(1, 1, 9001L));
+        subscriptionService.grant(request(12, 1, 9002L));
+
+        subscriptionService.markRefundedByOrderItem(9002L);
+
+        // 最近一期退款后，权益落回上一期
+        var current = subscriptionService.getCurrent(memberId);
+        assertTrue(current.getActive());
+        assertEquals(first.getEndTime().toLocalDate().minusDays(1), current.getEndDate());
+
+        // 再次购买从回滚后的到期日接续，而不是被退款行的到期日
+        MemberSubscriptionDO third = subscriptionService.grant(request(1, 1, 9003L));
+        assertEquals(first.getEndTime().toLocalDate().minusDays(1), third.getStartTime().toLocalDate());
+    }
+
+    @Test
+    void refundedPersonalRowIsIgnoredByLatestByMemberIds() {
+        subscriptionService.grant(request(1, 1, 9001L));
+        subscriptionService.grant(request(12, 1, 9002L));
+        subscriptionService.markRefundedByOrderItem(9002L);
+
+        MemberSubscriptionDO latest = subscriptionService
+                .getLatestByMemberIds(List.of(memberId)).get(memberId);
+        assertNotNull(latest);
+        assertEquals(9001L, latest.getSourceOrderItemId());
+    }
+
+    @Test
+    void canRollbackByOrderItemOnlyForLatestPeriod() {
+        subscriptionService.grant(request(1, 1, 9001L));
+        subscriptionService.grant(request(1, 1, 9002L));
+
+        assertTrue(subscriptionService.canRollbackByOrderItem(9002L));
+        assertFalse(subscriptionService.canRollbackByOrderItem(9001L));
     }
 
     // ==================== 企业席位来源 ====================

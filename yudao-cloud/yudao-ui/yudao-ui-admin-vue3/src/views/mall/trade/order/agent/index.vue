@@ -63,7 +63,23 @@
       <el-empty v-else :image-size="60" description="请至少添加一件商品" />
     </el-card>
 
-    <!-- 3. 收货地址（仅实物单） -->
+    <!-- 3. 加密狗（加密狗授权订单必选） -->
+    <el-card v-if="customer" class="mt-10px">
+      <template #header><span>加密狗（加密狗授权订单必选）</span></template>
+      <el-select v-model="dongleId" class="!w-360px" clearable placeholder="选择客户名下的加密狗">
+        <el-option
+          v-for="d in dongleOptions"
+          :key="d.id"
+          :label="`${d.lockNo}（到期 ${d.expireDate || '未授权'}）`"
+          :value="d.id"
+        />
+      </el-select>
+      <span v-if="!dongleOptions.length" class="ml-10px text-12px text-gray-500">
+        该客户名下没有正常状态的加密狗
+      </span>
+    </el-card>
+
+    <!-- 4. 收货地址（仅实物单） -->
     <el-card v-if="settlement?.deliveryType === DELIVERY_TYPE_EXPRESS" class="mt-10px">
       <template #header><span>3. 收货地址（来自客户地址簿）</span></template>
       <AgentAddressSelect v-model="addressId" :user-id="customer?.id" />
@@ -158,6 +174,7 @@
 <script lang="ts" setup>
 import { Qrcode } from '@/components/Qrcode'
 import * as TradeOrderApi from '@/api/mall/trade/order'
+import { getDongleSimpleList, type DongleVO } from '@/api/member/dongle'
 import type { InvoiceApplyFields } from '@/api/mall/trade/invoice'
 import InvoiceFieldsForm from '@/views/mall/trade/invoice/InvoiceFieldsForm.vue'
 
@@ -186,6 +203,8 @@ const productSelectRef = ref<InstanceType<typeof AgentProductSelect>>()
 const customer = ref<{ id: number; nickname?: string; mobile?: string }>()
 const lines = ref<AgentOrderLine[]>([])
 const addressId = ref<number>()
+const dongleId = ref<number>()
+const dongleOptions = ref<DongleVO[]>([])
 const paymentMode = ref<AgentPaymentMode>()
 const userRemark = ref('')
 const settlement = ref<TradeOrderApi.AgentSettlementResp>()
@@ -232,7 +251,8 @@ const currentKey = () =>
     userId: customer.value?.id,
     items: lines.value.map((item) => ({ skuId: item.skuId, count: item.count })),
     addressId: addressId.value,
-    paymentMode: paymentMode.value
+    paymentMode: paymentMode.value,
+    maxlabelDongleId: dongleId.value
   })
 
 const goBack = () => router.push({ name: 'TradeOrder' })
@@ -243,6 +263,9 @@ const onCustomerSelected = (user: { id: number; nickname?: string; mobile?: stri
   customer.value = user
   lines.value = []
   addressId.value = undefined
+  dongleId.value = undefined
+  dongleOptions.value = []
+  getDongleSimpleList(user.id).then((list) => { dongleOptions.value = list || [] }).catch(() => {})
   settlement.value = undefined
   paymentMode.value = undefined
   createdOrderId.value = undefined
@@ -280,7 +303,8 @@ const refreshSettlement = async () => {
     settlement.value = await TradeOrderApi.agentSettlement({
       userId: customer.value.id,
       items: lines.value.map((item) => ({ skuId: item.skuId, count: item.count })),
-      addressId: addressId.value
+      addressId: addressId.value,
+      maxlabelDongleId: dongleId.value
     })
   } catch (e) {
     settlement.value = undefined
@@ -291,6 +315,7 @@ const refreshSettlement = async () => {
 }
 
 watch(addressId, () => refreshSettlement())
+watch(dongleId, () => refreshSettlement())
 
 const submit = async () => {
   if (!customer.value) {
@@ -335,7 +360,8 @@ const submit = async () => {
         addressId: addressId.value,
         userRemark: userRemark.value,
         paymentMode: paymentMode.value!,
-        invoice: invoiceEnabled.value ? { ...invoiceForm.value } : undefined
+        invoice: invoiceEnabled.value ? { ...invoiceForm.value } : undefined,
+        maxlabelDongleId: dongleId.value
       })
     )
     // 对公转账：订单已是待收款，直接去详情

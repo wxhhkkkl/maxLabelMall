@@ -787,8 +787,7 @@ const openInvoiceEdit = () => {
 /** 代客发起售后（017） */
 const agentAfterSaleFormRef = ref()
 const canAgentAfterSale = computed(() =>
-  !!formData.value.agentUserId
-  && !!formData.value.payStatus
+  !!formData.value.payStatus
   && formData.value.status !== TradeOrderStatusEnum.CANCELED.status
 )
 const agentAfterSale = () => {

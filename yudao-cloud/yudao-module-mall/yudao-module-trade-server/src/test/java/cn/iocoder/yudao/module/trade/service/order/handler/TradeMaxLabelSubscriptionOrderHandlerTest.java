@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.trade.service.order.handler;
 
+import cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi;
+import cn.iocoder.yudao.module.member.api.dongle.dto.MemberDongleGrantReqDTO;
 import cn.iocoder.yudao.module.member.api.org.MemberOrgApi;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgLicenseGrantReqDTO;
 import cn.iocoder.yudao.module.member.api.subscription.MemberSubscriptionApi;
@@ -31,6 +33,8 @@ public class TradeMaxLabelSubscriptionOrderHandlerTest {
     private MemberSubscriptionApi subscriptionApi;
     @Mock
     private MemberOrgApi memberOrgApi;
+    @Mock
+    private MemberDongleApi memberDongleApi;
     @InjectMocks
     private TradeMaxLabelSubscriptionOrderHandler handler;
 
@@ -97,15 +101,25 @@ public class TradeMaxLabelSubscriptionOrderHandlerTest {
     }
 
     @Test
-    void marksRefundsByOrderAndOrderItem() {
-        when(subscriptionApi.markRefundedByOrder(8001L)).thenReturn(success(true));
+    void fullItemRefundMarksRefunded() {
         when(subscriptionApi.markRefundedByOrderItem(9001L)).thenReturn(success(true));
+        when(memberDongleApi.rollbackByOrderItem(9001L, "订单项全额退款")).thenReturn(success(true));
+        TradeOrderItemDO item = item(9001L, 301L, 1);
+        item.setPayPrice(1000);
 
-        handler.afterCancelOrder(order(), List.of());
-        handler.afterCancelOrderItem(order(), item(9001L, 301L, 1));
+        handler.afterAfterSaleSuccess(order(), item, 1000);
 
-        verify(subscriptionApi).markRefundedByOrder(8001L);
         verify(subscriptionApi).markRefundedByOrderItem(9001L);
+    }
+
+    @Test
+    void partialRefundDoesNotRollbackEntitlement() {
+        TradeOrderItemDO item = item(9001L, 301L, 1);
+        item.setPayPrice(1000);
+
+        handler.afterAfterSaleSuccess(order(), item, 300);
+
+        verify(subscriptionApi, never()).markRefundedByOrderItem(any());
     }
 
     @Test
@@ -135,6 +149,35 @@ public class TradeMaxLabelSubscriptionOrderHandlerTest {
         ProductSubscriptionPlanRespDTO enterprise = plan();
         enterprise.setScope(2);
         when(planApi.getBySkuId(301L)).thenReturn(success(enterprise));
+
+        assertThrows(IllegalStateException.class,
+                () -> handler.afterPayOrder(order(), List.of(item(9001L, 301L, 1))));
+    }
+
+    @Test
+    void grantsDongleLicenseForDonglePlan() {
+        ProductSubscriptionPlanRespDTO dongle = plan();
+        dongle.setScope(3);
+        when(planApi.getBySkuId(301L)).thenReturn(success(dongle));
+        when(memberDongleApi.grantByOrder(any())).thenReturn(success(true));
+        TradeOrderDO order = order();
+        order.setMaxlabelDongleId(66L);
+
+        handler.afterPayOrder(order, List.of(item(9001L, 301L, 1)));
+
+        ArgumentCaptor<MemberDongleGrantReqDTO> captor = ArgumentCaptor.forClass(MemberDongleGrantReqDTO.class);
+        verify(memberDongleApi).grantByOrder(captor.capture());
+        assertEquals(66L, captor.getValue().getDongleId());
+        assertEquals(1001L, captor.getValue().getMemberId());
+        assertEquals(12, captor.getValue().getPeriodMonths());
+        verify(subscriptionApi, never()).grant(any());
+    }
+
+    @Test
+    void donglePlanWithoutSnapshotFails() {
+        ProductSubscriptionPlanRespDTO dongle = plan();
+        dongle.setScope(3);
+        when(planApi.getBySkuId(301L)).thenReturn(success(dongle));
 
         assertThrows(IllegalStateException.class,
                 () -> handler.afterPayOrder(order(), List.of(item(9001L, 301L, 1))));

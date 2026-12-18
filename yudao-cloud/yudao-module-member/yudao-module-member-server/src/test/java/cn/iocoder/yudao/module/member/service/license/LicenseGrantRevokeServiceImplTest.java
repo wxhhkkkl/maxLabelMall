@@ -35,7 +35,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * 送时长要把到期日与 period_months 一起退回去、赠送记录本身不删。
  */
 @Import({LicenseGrantServiceImpl.class,
-        cn.iocoder.yudao.module.member.service.subscription.MemberSubscriptionServiceImpl.class})
+        cn.iocoder.yudao.module.member.service.subscription.MemberSubscriptionServiceImpl.class,
+        cn.iocoder.yudao.module.member.service.org.MaxLabelOrgLicenseServiceImpl.class,
+        cn.iocoder.yudao.module.member.service.org.MaxLabelOrgServiceImpl.class})
 public class LicenseGrantRevokeServiceImplTest extends BaseDbUnitTest {
 
     @Resource

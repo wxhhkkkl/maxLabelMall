@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS "trade_order"
     "user_ip"                 varchar  NOT NULL,
     "user_remark"             varchar,
     "maxlabel_org_id"         bigint   NULL,
+    "maxlabel_dongle_id"      bigint   NULL,
     "maxlabel_subscription"   bit      NOT NULL DEFAULT FALSE,
     "erp_created"             bit      NOT NULL DEFAULT FALSE,
     "erp_no"                  varchar  NULL,

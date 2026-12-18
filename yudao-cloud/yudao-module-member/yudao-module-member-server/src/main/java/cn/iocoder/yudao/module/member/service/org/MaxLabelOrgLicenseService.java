@@ -29,4 +29,7 @@ public interface MaxLabelOrgLicenseService {
 
     void markRefundedByOrderItem(Long orderItemId);
 
+    /** 该订单项是否是该企业最近一期可退款的授权批次（只允许退最近一期） */
+    boolean canRollbackByOrderItem(Long orderItemId);
+
 }

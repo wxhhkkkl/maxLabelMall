@@ -98,6 +98,13 @@ public class TradeOrderMapperTest extends BaseDbUnitTest {
         tradeOrderMapper.updateById(update);
     }
 
+    private void markDongle(Long orderId) {
+        TradeOrderDO update = new TradeOrderDO();
+        update.setId(orderId);
+        update.setMaxlabelDongleId(66L);
+        tradeOrderMapper.updateById(update);
+    }
+
     private List<Long> selectIdsByLicense(Boolean license) {
         TradeOrderPageReqVO reqVO = new TradeOrderPageReqVO();
         reqVO.setLicense(license);
@@ -120,6 +127,18 @@ public class TradeOrderMapperTest extends BaseDbUnitTest {
         assertEquals(java.util.Set.of(goods.getId()),
                 new java.util.HashSet<>(selectIdsByLicense(false)));
         assertEquals(3, selectIdsByLicense(null).size()); // 不传 = 不筛
+    }
+
+    @Test
+    public void testSelectPage_license_filter_includesDongleOrder() {
+        TradeOrderDO goods = createOrder(null, TradeOrderStatusEnum.UNPAID.getStatus());
+        TradeOrderDO dongle = createOrder(null, TradeOrderStatusEnum.UNPAID.getStatus());
+        markDongle(dongle.getId());
+
+        assertEquals(java.util.Set.of(dongle.getId()),
+                new java.util.HashSet<>(selectIdsByLicense(true)));
+        assertEquals(java.util.Set.of(goods.getId()),
+                new java.util.HashSet<>(selectIdsByLicense(false)));
     }
 
     @Test

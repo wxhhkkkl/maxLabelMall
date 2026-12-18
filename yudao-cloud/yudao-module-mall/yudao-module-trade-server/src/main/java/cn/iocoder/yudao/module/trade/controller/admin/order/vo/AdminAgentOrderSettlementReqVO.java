@@ -25,6 +25,9 @@ public class AdminAgentOrderSettlementReqVO {
     @Schema(description = "收件地址编号（实物单必填；虚拟单可空）", example = "1024")
     private Long addressId;
 
+    @Schema(description = "加密狗编号（加密狗授权订单必填）", example = "1")
+    private Long maxlabelDongleId;
+
     @Data
     @Schema(description = "商品项")
     public static class Item {

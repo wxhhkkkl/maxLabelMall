@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,5 +31,10 @@ public interface MemberSubscriptionApi {
     @Operation(summary = "标记订单项来源的订阅已退款")
     @Parameter(name = "orderItemId", required = true)
     CommonResult<Boolean> markRefundedByOrderItem(@RequestParam("orderItemId") Long orderItemId);
+
+    @GetMapping(PREFIX + "/can-rollback-by-order-item")
+    @Operation(summary = "判断订单项是否为最近一期可退款订阅")
+    @Parameter(name = "orderItemId", required = true)
+    CommonResult<Boolean> canRollbackByOrderItem(@RequestParam("orderItemId") Long orderItemId);
 
 }

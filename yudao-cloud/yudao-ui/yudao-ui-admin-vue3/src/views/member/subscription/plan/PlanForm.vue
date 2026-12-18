@@ -48,9 +48,10 @@
         <el-select v-model="formData.scope" class="!w-240px" @change="handleScopeChange">
           <el-option label="个人" :value="1" />
           <el-option label="企业" :value="2" />
+          <el-option label="加密狗" :value="3" />
         </el-select>
         <span class="ml-10px text-12px text-gray-500">
-          企业类别必须绑定勾选「企业专享」的商品
+          企业类别必须绑定勾选「企业专享」的商品；加密狗类别对应加密狗授权续费商品
         </span>
         <span v-if="scopeConflictHint" class="ml-10px text-12px text-red-500">
           {{ scopeConflictHint }}
@@ -180,12 +181,15 @@ const scopeConflictHint = computed(() => {
   if (formData.scope === 1 && enterpriseOnly) {
     return '个人类别不能选择勾选了「企业专享」的商品'
   }
+  if (formData.scope === 3 && enterpriseOnly) {
+    return '加密狗类别不能选择勾选了「企业专享」的商品'
+  }
   return ''
 })
 
-/** 类别切换时给出版位默认值：企业 → 企业版，个人 → 专业版；仍可手动改。 */
+/** 类别切换时给出版位默认值：企业/加密狗 → 企业版，个人 → 专业版；仍可手动改。 */
 const handleScopeChange = (scope?: number) => {
-  formData.edition = scope === 2 ? 'enterprise' : 'professional'
+  formData.edition = scope === 2 || scope === 3 ? 'enterprise' : 'professional'
 }
 
 const handleSpuChange = async (spuId?: number) => {

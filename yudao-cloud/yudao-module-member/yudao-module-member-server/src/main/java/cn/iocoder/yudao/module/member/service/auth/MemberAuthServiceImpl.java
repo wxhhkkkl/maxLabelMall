@@ -4,6 +4,7 @@ import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.util.monitor.TracerUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
@@ -73,6 +74,8 @@ public class MemberAuthServiceImpl implements MemberAuthService {
     private SocialClientApi socialClientApi;
     @Resource
     private OAuth2TokenCommonApi oauth2TokenApi;
+    @Resource
+    private MemberDesktopSessionService desktopSessionService;
 
     @Override
     public AppAuthLoginRespVO login(AppAuthLoginReqVO reqVO) {
@@ -293,6 +296,10 @@ public class MemberAuthServiceImpl implements MemberAuthService {
         }
         // 「已完成」→ 交出令牌，**并把票据删掉**（一次性，FR-149）
         if (WechatLoginTicketStatusEnum.COMPLETED == status) {
+            if (isDesktopClient() && ticketBO.getMemberId() != null) {
+                desktopSessionService.register(ticketBO.getMemberId(),
+                        ticketBO.getAccessToken(), ticketBO.getRefreshToken());
+            }
             resp.setAccessToken(ticketBO.getAccessToken());
             resp.setRefreshToken(ticketBO.getRefreshToken());
             wechatLoginTicketService.remove(ticket);
@@ -332,6 +339,10 @@ public class MemberAuthServiceImpl implements MemberAuthService {
         OAuth2AccessTokenRespDTO accessTokenRespDTO = oauth2TokenApi.createAccessToken(new OAuth2AccessTokenCreateReqDTO()
                 .setUserId(user.getId()).setUserType(getUserType().getValue())
                 .setClientId(OAuth2ClientConstants.CLIENT_ID_DEFAULT)).getCheckedData();
+        if (isDesktopClient()) {
+            desktopSessionService.register(user.getId(),
+                    accessTokenRespDTO.getAccessToken(), accessTokenRespDTO.getRefreshToken());
+        }
         // 构建返回结果
         return AuthConvert.INSTANCE.convert(accessTokenRespDTO, openid);
     }
@@ -390,6 +401,9 @@ public class MemberAuthServiceImpl implements MemberAuthService {
         if (accessTokenRespDTO == null) {
             return;
         }
+        if (StrUtil.isNotBlank(accessTokenRespDTO.getRefreshToken())) {
+            desktopSessionService.clearIfMatches(accessTokenRespDTO.getUserId(), accessTokenRespDTO.getRefreshToken());
+        }
         // 删除成功，则记录登出日志
         createLogoutLog(accessTokenRespDTO.getUserId());
     }
@@ -437,9 +451,34 @@ public class MemberAuthServiceImpl implements MemberAuthService {
 
     @Override
     public AppAuthLoginRespVO refreshToken(String refreshToken) {
-        OAuth2AccessTokenRespDTO accessTokenDO = oauth2TokenApi.refreshAccessToken(refreshToken,
-                OAuth2ClientConstants.CLIENT_ID_DEFAULT).getCheckedData();
+        OAuth2AccessTokenRespDTO accessTokenDO;
+        try {
+            accessTokenDO = oauth2TokenApi.refreshAccessToken(refreshToken,
+                    OAuth2ClientConstants.CLIENT_ID_DEFAULT).getCheckedData();
+        } catch (ServiceException ex) {
+            if (desktopSessionService.isKicked(refreshToken)) {
+                throw exception(AUTH_DESKTOP_SESSION_KICKED);
+            }
+            throw ex;
+        }
+        if (accessTokenDO.getUserId() != null) {
+            String effectiveRefreshToken = StrUtil.isNotBlank(accessTokenDO.getRefreshToken())
+                    ? accessTokenDO.getRefreshToken() : refreshToken;
+            if (isDesktopClient()) {
+                if (!desktopSessionService.refreshDesktopSession(accessTokenDO.getUserId(),
+                        accessTokenDO.getAccessToken(), effectiveRefreshToken)) {
+                    throw exception(AUTH_DESKTOP_SESSION_KICKED);
+                }
+            } else {
+                desktopSessionService.updateAccessToken(accessTokenDO.getUserId(),
+                        accessTokenDO.getAccessToken(), effectiveRefreshToken);
+            }
+        }
         return AuthConvert.INSTANCE.convert(accessTokenDO, null);
+    }
+
+    private static boolean isDesktopClient() {
+        return TerminalEnum.APP.getTerminal().equals(getTerminal());
     }
 
     private void createLogoutLog(Long userId) {

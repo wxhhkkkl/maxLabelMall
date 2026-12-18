@@ -27,7 +27,7 @@ public interface LicenseStatisticsMapper {
     // ==================== 当前有效 ====================
 
     @Select("SELECT COUNT(DISTINCT member_id) FROM member_subscription "
-            + "WHERE deleted = 0 AND end_time > #{now}")
+            + "WHERE deleted = 0 AND refunded = 0 AND end_time > #{now}")
     int countActivePersonalMembers(@Param("now") LocalDateTime now);
 
     @Select("SELECT COUNT(*) FROM maxlabel_org o WHERE o.deleted = 0 AND o.status = 0 AND EXISTS ("
@@ -57,7 +57,7 @@ public interface LicenseStatisticsMapper {
             + "  SELECT 1 FROM maxlabel_org_license l WHERE l.deleted = 0 AND l.org_id = st.org_id"
             + "    AND l.end_time > #{now} AND l.refunded = 0 AND l.folded_time IS NULL)"
             + " AND NOT EXISTS (SELECT 1 FROM member_subscription s WHERE s.deleted = 0"
-            + "    AND s.member_id = st.member_id AND s.end_time > #{now})")
+            + "    AND s.refunded = 0 AND s.member_id = st.member_id AND s.end_time > #{now})")
     int countSeatOnlyMembers(@Param("now") LocalDateTime now);
 
     // ==================== 当年（新获得 / 延续） ====================
@@ -130,7 +130,7 @@ public interface LicenseStatisticsMapper {
             + "         CASE WHEN p.personal_end IS NULL THEN o.org_end WHEN o.org_end IS NULL THEN p.personal_end ELSE GREATEST(p.personal_end, o.org_end) END AS end_date"
             + "  FROM member_user u"
             + "  LEFT JOIN (SELECT member_id, MAX(end_time) AS personal_end FROM member_subscription"
-            + "             WHERE deleted = 0 GROUP BY member_id) p ON p.member_id = u.id"
+            + "             WHERE deleted = 0 AND refunded = 0 GROUP BY member_id) p ON p.member_id = u.id"
             + "  LEFT JOIN (SELECT st.member_id AS member_id, MAX(l.end_time) AS org_end"
             + "             FROM maxlabel_org_seat st"
             + "             JOIN maxlabel_org o2 ON o2.id = st.org_id AND o2.deleted = 0 AND o2.status = 0"
@@ -145,6 +145,7 @@ public interface LicenseStatisticsMapper {
             + "  SELECT 2 AS target_type, org.id AS target_id, NULL AS personal_end, NULL AS org_end,"
             + "         MAX(l.end_time) AS end_date"
             + "  FROM maxlabel_org org JOIN maxlabel_org_license l ON l.org_id = org.id AND l.deleted = 0"
+            + "       AND l.refunded = 0 AND l.folded_time IS NULL"
             + "  WHERE org.deleted = 0"
             + "    <if test='keyword != null and keyword != \"\"'>"
             + "      AND org.name LIKE CONCAT('%', #{keyword}, '%')"
@@ -174,7 +175,7 @@ public interface LicenseStatisticsMapper {
             + "         CASE WHEN p.personal_end IS NULL THEN o.org_end WHEN o.org_end IS NULL THEN p.personal_end ELSE GREATEST(p.personal_end, o.org_end) END AS end_date"
             + "  FROM member_user u"
             + "  LEFT JOIN (SELECT member_id, MAX(end_time) AS personal_end FROM member_subscription"
-            + "             WHERE deleted = 0 GROUP BY member_id) p ON p.member_id = u.id"
+            + "             WHERE deleted = 0 AND refunded = 0 GROUP BY member_id) p ON p.member_id = u.id"
             + "  LEFT JOIN (SELECT st.member_id AS member_id, MAX(l.end_time) AS org_end"
             + "             FROM maxlabel_org_seat st"
             + "             JOIN maxlabel_org o2 ON o2.id = st.org_id AND o2.deleted = 0 AND o2.status = 0"
@@ -189,6 +190,7 @@ public interface LicenseStatisticsMapper {
             + "  SELECT 2 AS target_type, org.id AS target_id, NULL AS personal_end, NULL AS org_end,"
             + "         MAX(l.end_time) AS end_date"
             + "  FROM maxlabel_org org JOIN maxlabel_org_license l ON l.org_id = org.id AND l.deleted = 0"
+            + "       AND l.refunded = 0 AND l.folded_time IS NULL"
             + "  WHERE org.deleted = 0"
             + "    <if test='keyword != null and keyword != \"\"'>"
             + "      AND org.name LIKE CONCAT('%', #{keyword}, '%')"
@@ -233,7 +235,7 @@ public interface LicenseStatisticsMapper {
             + "         CAST(u.nickname AS CHAR(255)) AS target_name,"
             + "         CAST(u.mobile AS CHAR(255)) AS target_mobile, u.status AS status,"
             + "         (SELECT MAX(s.end_time) FROM member_subscription s"
-            + "            WHERE s.deleted = 0 AND s.member_id = u.id) AS end_time"
+            + "            WHERE s.deleted = 0 AND s.refunded = 0 AND s.member_id = u.id) AS end_time"
             + "  FROM member_user u WHERE u.deleted = 0"
             + "  UNION ALL"
             + "  SELECT 2 AS target_type, o.id AS target_id,"

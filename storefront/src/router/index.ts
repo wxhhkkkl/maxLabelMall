@@ -94,6 +94,7 @@ const router = createRouter({
               .map(Number),
             // 再次购买：历史订单的 skuId + count，见 utils/reorder.ts
             reorderItems: parseReorderItems(route.query.skuIds, route.query.counts),
+            maxlabelDongleId: Number(route.query.maxlabelDongleId) || undefined,
           }),
         },
         { path: 'order', name: 'order-list', meta: { requiresAuth: true }, component: () => import('@/views/OrderListView.vue') },
@@ -117,6 +118,7 @@ const router = createRouter({
         { path: 'account/invoice', name: 'account-invoice', meta: { requiresAuth: true }, component: () => import('@/views/InvoiceTitleView.vue') },
         // 024：企业认证（个人中心独立入口；审核通过后成为企业 OWNER）
         { path: 'account/enterprise-cert', name: 'account-enterprise-cert', meta: { requiresAuth: true }, component: () => import('@/views/EnterpriseCertView.vue') },
+        { path: 'account/dongles', name: 'account-dongles', meta: { requiresAuth: true }, component: () => import('@/views/MyDongleView.vue') },
         { path: 'account/customer-service', name: 'account-customer-service', meta: { requiresAuth: true }, component: () => import('@/views/CustomerServiceView.vue') },
         {
           path: 'account/after-sale',

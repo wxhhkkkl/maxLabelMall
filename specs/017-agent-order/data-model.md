@@ -187,7 +187,7 @@ AppAfterSaleCreateReqVO {          // 复用 C 端 VO
 | 权限串 | 名称 | 类型 | 父级 | 用途 |
 |---|---|---|---|---|
 | `trade:order:agent-create` | 代客下单 | 按钮(3) | 「订单列表」菜单（`trade:order:query` 的 `parent_id`） | 入口、结算/创建/支付/轮询接口 |
-| `trade:after-sale:agent-create` | 代客发起售后 | 按钮(3) | 「售后订单」菜单（`trade:after-sale:query` 的 `parent_id`） | 订单详情的「代客发起售后」入口与接口 |
+| `trade:after-sale:agent-create` | 代客发起售后 | 按钮(3) | 「售后订单」菜单（`trade:after-sale:query` 的 `parent_id`） | 所有已支付未取消订单详情的「代客发起售后」入口与接口（2026-12-16 扩围） |
 
 > 与实际售后审核/退款权限（`trade:after-sale:agree` / `refund`）**分离**；两道关（Q133）。
 > 菜单 SQL 用子查询取 `parent_id`，不写死 270 / 267（照 013 的做法）。
@@ -206,7 +206,7 @@ AppAfterSaleCreateReqVO {          // 复用 C 端 VO
 | `1_011_012_005` | `AGENT_ORDER_PAY_FAIL_STATUS` | 订单当前状态不可发起支付 |
 | `1_011_012_006` | `AGENT_ORDER_CANCEL_NOT_SUPPORTED` | 代客订单不支持客户自行取消，请联系客服 |
 | `1_011_012_007` | `AGENT_ORDER_AFTER_SALE_NOT_SUPPORTED` | 代客订单不支持客户自助退款，请联系客服处理 |
-| `1_011_012_008` | `AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER` | 仅代客订单可由运营代客户发起售后 |
+| ~~`1_011_012_008`~~ | ~~`AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER`~~ | 已于 2026-12-16 扩围时移除：所有商品订单与授权订单均可后台发起售后 |
 | `1_011_012_009` | `AGENT_ORDER_CUSTOMIZATION_NOT_SUPPORTED` | 印刷定制商品不支持代客下单，请让客户在 C 端使用定制向导 |
 | `1_011_012_010` | `AGENT_ORDER_ADDRESS_REQUIRED` | 请选择客户的收货地址；客户没有地址时，请先在 C 端添加 |
 

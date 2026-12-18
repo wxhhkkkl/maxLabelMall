@@ -135,7 +135,7 @@ public class LicenseQueryServiceImpl implements LicenseQueryService {
                 : orgMapper.selectBatchIds(orgIds).stream()
                 .collect(Collectors.toMap(MaxLabelOrgDO::getId, o -> o, (a, b) -> a));
         Map<Long, List<MemberSubscriptionDO>> subByMember = memberIds.isEmpty() ? Map.of()
-                : subscriptionMapper.selectListByMemberIds(memberIds).stream()
+                : subscriptionMapper.selectNonRefundedListByMemberIds(memberIds).stream()
                 .collect(Collectors.groupingBy(MemberSubscriptionDO::getMemberId));
         Map<Long, List<MaxLabelOrgLicenseDO>> licenseByOrg = orgIds.isEmpty() ? Map.of()
                 : licenseMapper.selectList(new LambdaQueryWrapperX<MaxLabelOrgLicenseDO>()
@@ -264,17 +264,20 @@ public class LicenseQueryServiceImpl implements LicenseQueryService {
 
     private LicenseCustomerRespVO buildOrgRow(MaxLabelOrgDO org, List<MaxLabelOrgLicenseDO> licenses,
                                               LocalDateTime now) {
+        List<MaxLabelOrgLicenseDO> valid = licenses.stream()
+                .filter(l -> !Boolean.TRUE.equals(l.getRefunded()) && l.getFoldedTime() == null)
+                .toList();
         LicenseCustomerRespVO row = new LicenseCustomerRespVO();
         row.setTargetType(MemberLicenseGrantDO.TARGET_TYPE_ORG);
         row.setTargetId(org.getId());
         row.setTargetName(org.getName());
-        row.setSources(List.of(licenses.stream().anyMatch(l -> l.getLicenseGrantId() != null)
+        row.setSources(List.of(valid.stream().anyMatch(l -> l.getLicenseGrantId() != null)
                 ? SOURCE_GRANT : SOURCE_ORDER));
-        LocalDateTime orgEnd = licenses.stream().map(MaxLabelOrgLicenseDO::getEndTime)
+        LocalDateTime orgEnd = valid.stream().map(MaxLabelOrgLicenseDO::getEndTime)
                 .filter(Objects::nonNull).max(LocalDateTime::compareTo).orElse(null);
         row.setOrgEndTime(orgEnd);
         row.setEndTime(orgEnd);
-        row.setStartTime(licenses.stream().map(MaxLabelOrgLicenseDO::getStartTime)
+        row.setStartTime(valid.stream().map(MaxLabelOrgLicenseDO::getStartTime)
                 .filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null));
         fillDays(row, now);
         return row;

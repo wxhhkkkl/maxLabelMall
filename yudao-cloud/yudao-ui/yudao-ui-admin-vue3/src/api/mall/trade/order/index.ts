@@ -375,6 +375,8 @@ export interface AgentOrderItem {
 }
 
 export interface AgentSettlementReq {
+  /** 加密狗编号（加密狗授权订单必填） */
+  maxlabelDongleId?: number
   userId: number
   items: AgentOrderItem[]
   addressId?: number

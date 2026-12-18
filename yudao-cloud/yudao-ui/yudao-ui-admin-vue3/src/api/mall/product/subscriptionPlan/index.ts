@@ -8,7 +8,7 @@ export interface SubscriptionPlanVO {
   skuName?: string
   price?: number
   periodMonths: number
-  /** 类别：1 个人 2 企业 */
+  /** 类别：1 个人 2 企业 3 加密狗 */
   scope: number
   /** 桌面端版本：standard / professional / enterprise */
   edition?: string
@@ -22,7 +22,7 @@ export interface SubscriptionPlanSaveVO {
   spuId: number
   skuId: number
   periodMonths: number
-  /** 类别：1 个人 2 企业 */
+  /** 类别：1 个人 2 企业 3 加密狗 */
   scope?: number
   /** 桌面端版本：standard / professional / enterprise */
   edition?: string

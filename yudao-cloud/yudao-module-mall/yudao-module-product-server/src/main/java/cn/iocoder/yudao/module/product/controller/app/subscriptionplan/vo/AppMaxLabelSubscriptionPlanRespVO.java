@@ -7,6 +7,7 @@ import lombok.Data;
 @Data
 public class AppMaxLabelSubscriptionPlanRespVO {
 
+    private Long planId;
     private Long spuId;
     private Long skuId;
     private String name;

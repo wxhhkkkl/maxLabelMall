@@ -33,4 +33,9 @@ public interface MemberOrgApi {
     @Parameter(name = "orgId", description = "企业编号", required = true)
     CommonResult<Integer> getSeatTotal(@RequestParam("orgId") Long orgId);
 
+    @GetMapping(PREFIX + "/can-rollback-by-order-item")
+    @Operation(summary = "判断订单项是否为企业最近一期可退款授权批次")
+    @Parameter(name = "orderItemId", required = true)
+    CommonResult<Boolean> canRollbackByOrderItem(@RequestParam("orderItemId") Long orderItemId);
+
 }

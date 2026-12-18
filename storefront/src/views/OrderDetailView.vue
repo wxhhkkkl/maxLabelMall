@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { listAddress } from '@/api/address'
+import { getMyDongleDetail } from '@/api/dongle'
 import { cancelOrder, getExpressMapUrl, getExpressTrackList, getOrderDetail, updateOrderAddress } from '@/api/order'
 import { getPayOrder, listEnabledChannelCodes, submitPay } from '@/api/pay'
 import { bindSocialUser, getSocialAuthRedirectUrl, getSocialUser } from '@/api/social'
@@ -91,6 +92,9 @@ const expressError = ref('')
 const expressMapUrl = ref('')
 const expressMapLoading = ref(false)
 const expressMapError = ref('')
+
+/** 026：加密狗授权订单的联网刷新指引（由服务端下发） */
+const dongleGuidance = ref('')
 
 /**
  * 正在申请退款的那个订单项（null = 弹层没开）。
@@ -343,6 +347,17 @@ async function load(sync = false) {
   try {
     order.value = await getOrderDetail(Number(props.id), sync)
     await loadChannels()
+    // 026：加密狗授权订单加载服务端下发的刷新指引
+    if (order.value?.maxlabelDongleId) {
+      try {
+        const detail = await getMyDongleDetail(order.value.maxlabelDongleId)
+        dongleGuidance.value = detail.refreshGuidance || ''
+      } catch {
+        dongleGuidance.value = ''
+      }
+    } else {
+      dongleGuidance.value = ''
+    }
     // 不 await：轨迹是页面的**次要**内容，不能因为它在途就压住整页渲染
     void loadExpressTracks()
   } catch {
@@ -677,8 +692,8 @@ function canRefund(it: OrderDetail['items'][number]): boolean {
   return order.value
     // 014 / Q96：定制单用户端不提供自助退款（与 012 的企业 / 订阅单同一口径）
     ? canApplyRefund(it, order.value.status,
-      order.value.enterprise || order.value.subscription || order.value.customization === true
-        || order.value.agentCreated === true)
+      order.value.enterprise || order.value.subscription || order.value.dongle === true
+        || order.value.customization === true || order.value.agentCreated === true)
     : false
 }
 
@@ -973,6 +988,21 @@ onMounted(async () => {
           <div class="ml-card-title">发票</div>
           <p class="od-text">这笔订单还没有申请开票。需要发票可以现在提交，开出后在这里下载。</p>
           <button id="applyInvoice" class="btn-cart" type="button" @click="invoiceApplyOpen = true">申请开票</button>
+        </div>
+
+        <!-- 026：加密狗授权订单 —— 展示联网刷新指引 -->
+        <div v-if="order.dongle" class="ml-card" id="orderDongleGuide">
+          <div class="ml-card-title">加密狗联网刷新</div>
+          <p class="od-text">
+            {{ dongleGuidance || '请将加密狗插入一台可联网的电脑，安装并打开 Virbox 用户工具，插入加密狗后等待自动升级，或拔插加密狗 / 在用户工具中右键选择「刷新本地加密锁」，完成后即可离线使用。' }}
+          </p>
+          <p class="od-text">
+            Virbox 用户工具下载：
+            <a href="https://lm.virbox.com/tools.html" target="_blank" rel="noopener noreferrer">
+              https://lm.virbox.com/tools.html
+            </a>
+          </p>
+          <RouterLink class="btn-cart" to="/account/dongles">前往「我的加密狗」查看续费与状态</RouterLink>
         </div>
 
         <!--

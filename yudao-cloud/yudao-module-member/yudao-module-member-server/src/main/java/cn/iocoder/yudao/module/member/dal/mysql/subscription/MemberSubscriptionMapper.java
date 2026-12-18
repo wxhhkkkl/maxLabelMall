@@ -28,9 +28,24 @@ public interface MemberSubscriptionMapper extends BaseMapperX<MemberSubscription
                 .orderByAsc(MemberSubscriptionDO::getEndTime));
     }
 
+    /** 未退款的订阅行（权益解析 / 续费起点只看这些） */
+    default List<MemberSubscriptionDO> selectNonRefundedListByMemberId(Long memberId) {
+        return selectList(new LambdaQueryWrapperX<MemberSubscriptionDO>()
+                .eq(MemberSubscriptionDO::getMemberId, memberId)
+                .eq(MemberSubscriptionDO::getRefunded, false)
+                .orderByAsc(MemberSubscriptionDO::getEndTime));
+    }
+
     default List<MemberSubscriptionDO> selectListByMemberIds(Collection<Long> memberIds) {
         return selectList(new LambdaQueryWrapperX<MemberSubscriptionDO>()
                 .in(MemberSubscriptionDO::getMemberId, memberIds)
+                .orderByAsc(MemberSubscriptionDO::getEndTime));
+    }
+
+    default List<MemberSubscriptionDO> selectNonRefundedListByMemberIds(Collection<Long> memberIds) {
+        return selectList(new LambdaQueryWrapperX<MemberSubscriptionDO>()
+                .in(MemberSubscriptionDO::getMemberId, memberIds)
+                .eq(MemberSubscriptionDO::getRefunded, false)
                 .orderByAsc(MemberSubscriptionDO::getEndTime));
     }
 

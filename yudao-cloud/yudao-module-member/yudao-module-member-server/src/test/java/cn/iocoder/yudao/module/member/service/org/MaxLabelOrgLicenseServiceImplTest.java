@@ -4,8 +4,10 @@ import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgLicenseGrantReqDTO;
 import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgLicenseDO;
+import cn.iocoder.yudao.module.member.dal.dataobject.org.MaxLabelOrgSeatDO;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgLicenseMapper;
+import cn.iocoder.yudao.module.member.dal.mysql.org.MaxLabelOrgSeatMapper;
 import cn.iocoder.yudao.module.member.dal.mysql.user.MemberUserMapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +32,8 @@ public class MaxLabelOrgLicenseServiceImplTest extends BaseDbUnitTest {
     private MaxLabelOrgService orgService;
     @Resource
     private MaxLabelOrgLicenseMapper licenseMapper;
+    @Resource
+    private MaxLabelOrgSeatMapper seatMapper;
     @Resource
     private MemberUserMapper userMapper;
 
@@ -182,6 +186,45 @@ public class MaxLabelOrgLicenseServiceImplTest extends BaseDbUnitTest {
     @Test
     void zeroSeatsRejected() {
         assertThrows(Exception.class, () -> licenseService.grant(request(12, 0, 9001L)));
+    }
+
+    @Test
+    void refundLatestBatchRestoresFoldedBatchAndRevokesExcessSeats() {
+        // 首批 2 席；续费到 5 席会把首批折算进去
+        MaxLabelOrgLicenseDO first = licenseService.grant(request(12, 2, 9001L));
+        MaxLabelOrgLicenseDO second = licenseService.grant(request(12, 5, 9002L));
+        // 续费后的 5 个席位都已分配（按分配时间递增，最新的最后被撤）
+        LocalDateTime base = LocalDateTime.now().minusHours(1);
+        for (int i = 1; i <= 5; i++) {
+            seatMapper.insert(MaxLabelOrgSeatDO.builder()
+                    .orgId(orgId).memberId(1000L + i).status(0)
+                    .operatorType(1).operatorId(1000L + i)
+                    .assignedTime(base.plusMinutes(i)).build());
+        }
+
+        licenseService.markRefundedByOrderItem(9002L);
+
+        // 新批次标记退款；被它折算的旧批次恢复有效
+        MaxLabelOrgLicenseDO secondAfter = licenseMapper.selectById(second.getId());
+        MaxLabelOrgLicenseDO firstAfter = licenseMapper.selectById(first.getId());
+        assertTrue(secondAfter.getRefunded());
+        assertNull(firstAfter.getFoldedTime());
+        assertNull(firstAfter.getFoldedByLicenseId());
+        assertEquals(2, licenseService.getSeatTotal(orgId));
+        assertEquals(first.getEndTime(), licenseService.getMaxEndTime(orgId));
+        // 超额席位从最新分配的撤起：剩最早分配的 2 个（1001 / 1002）
+        var active = seatMapper.selectActiveListByOrgId(orgId);
+        assertEquals(2, active.size());
+        assertTrue(active.stream().allMatch(s -> s.getMemberId() <= 1002L));
+    }
+
+    @Test
+    void canRollbackByOrderItemOnlyForLatestBatch() {
+        licenseService.grant(request(12, 2, 9001L));
+        licenseService.grant(request(12, 2, 9002L));
+
+        assertTrue(licenseService.canRollbackByOrderItem(9002L));
+        assertFalse(licenseService.canRollbackByOrderItem(9001L));
     }
 
     @Test

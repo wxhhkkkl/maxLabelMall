@@ -112,6 +112,12 @@ public class AppTradeOrderDetailRespVO {
     @Schema(description = "是否个人会员订阅订单（用户端不支持退款）", example = "false")
     private Boolean subscription;
 
+    @Schema(description = "是否加密狗授权订单（用户端不支持退款）", example = "false")
+    private Boolean dongle;
+
+    @Schema(description = "加密狗编号（加密狗授权订单）", example = "1")
+    private Long maxlabelDongleId;
+
     /**
      * 是否客服代下单（2026-11-06）。为 true 时：
      * ① C 端显示「客服代下单」中性标识；② 隐藏取消与退款入口；③ 后端在会员取消/售后入口拒绝。

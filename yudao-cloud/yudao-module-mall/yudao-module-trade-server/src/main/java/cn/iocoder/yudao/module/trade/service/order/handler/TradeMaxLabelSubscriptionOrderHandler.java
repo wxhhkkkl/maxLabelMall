@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.trade.service.order.handler;
 
+import cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi;
+import cn.iocoder.yudao.module.member.api.dongle.dto.MemberDongleGrantReqDTO;
 import cn.iocoder.yudao.module.member.api.org.MemberOrgApi;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgLicenseGrantReqDTO;
 import cn.iocoder.yudao.module.member.api.subscription.MemberSubscriptionApi;
@@ -17,7 +19,8 @@ import java.util.List;
 /**
  * MaxLabel 会员订阅的 {@link TradeOrderHandler} 实现类。
  *
- * 支付成功时按订单项 SKU 解析会员周期并发放；整单/订单项退款时只标记来源已退款，不回收周期。
+ * 支付成功时按订单项 SKU 解析会员周期并发放；订单项**全额**退款时回滚该订单项对应的
+ * 个人订阅 / 企业授权批次（部分退款不回滚，2026-12-16）。
  * ⚠️ afterPayOrder 收到的 order 是 CAS 之前加载的，不能读 payStatus/status。
  */
 @Component
@@ -29,6 +32,8 @@ public class TradeMaxLabelSubscriptionOrderHandler implements TradeOrderHandler 
     private MemberSubscriptionApi memberSubscriptionApi;
     @Resource
     private MemberOrgApi memberOrgApi;
+    @Resource
+    private MemberDongleApi memberDongleApi;
 
     @Override
     public void afterPayOrder(TradeOrderDO order, List<TradeOrderItemDO> orderItems) {
@@ -61,6 +66,22 @@ public class TradeMaxLabelSubscriptionOrderHandler implements TradeOrderHandler 
                 memberOrgApi.grantLicense(orgReqDTO).checkError();
                 continue;
             }
+            // 加密狗计划：续期到订单快照的锁上（幂等）
+            if (MaxLabelSubscriptionScopeEnum.DONGLE.getScope().equals(plan.getScope())) {
+                if (order.getMaxlabelDongleId() == null) {
+                    throw new IllegalStateException("加密狗授权订单缺少 maxlabelDongleId: " + order.getId());
+                }
+                MemberDongleGrantReqDTO dongleReqDTO = new MemberDongleGrantReqDTO();
+                dongleReqDTO.setDongleId(order.getMaxlabelDongleId());
+                dongleReqDTO.setMemberId(order.getUserId());
+                dongleReqDTO.setOrderId(order.getId());
+                dongleReqDTO.setOrderItemId(orderItem.getId());
+                dongleReqDTO.setOrderNo(order.getNo());
+                dongleReqDTO.setPeriodMonths(plan.getPeriodMonths());
+                dongleReqDTO.setRemark("订单续费");
+                memberDongleApi.grantByOrder(dongleReqDTO).checkError();
+                continue;
+            }
             MemberSubscriptionGrantReqDTO reqDTO = new MemberSubscriptionGrantReqDTO();
             reqDTO.setMemberId(order.getUserId());
             reqDTO.setOrderId(order.getId());
@@ -77,13 +98,14 @@ public class TradeMaxLabelSubscriptionOrderHandler implements TradeOrderHandler 
     }
 
     @Override
-    public void afterCancelOrder(TradeOrderDO order, List<TradeOrderItemDO> orderItems) {
-        memberSubscriptionApi.markRefundedByOrder(order.getId()).checkError();
-    }
-
-    @Override
-    public void afterCancelOrderItem(TradeOrderDO order, TradeOrderItemDO orderItem) {
+    public void afterAfterSaleSuccess(TradeOrderDO order, TradeOrderItemDO orderItem, Integer refundPrice) {
+        // 仅订单项全额退款才回滚权益；部分退款不动权益
+        if (refundPrice == null || orderItem.getPayPrice() == null
+                || !refundPrice.equals(orderItem.getPayPrice())) {
+            return;
+        }
         memberSubscriptionApi.markRefundedByOrderItem(orderItem.getId()).checkError();
+        memberDongleApi.rollbackByOrderItem(orderItem.getId(), "订单项全额退款").checkError();
     }
 
 }

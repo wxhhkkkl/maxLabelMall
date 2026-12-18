@@ -58,5 +58,7 @@ public class MaxLabelOrgLicenseDO extends BaseDO {
      * **不再参与席位容量、企业到期日与下次续费起点**（Q78）。
      */
     private LocalDateTime foldedTime;
+    /** 本批次被哪个授权批次折算（2026-12-16 退款回滚时据此恢复旧批次） */
+    private Long foldedByLicenseId;
 
 }

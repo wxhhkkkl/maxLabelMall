@@ -249,6 +249,10 @@ export interface OrderCustomizationDetail {
 }
 
 export interface OrderDetail extends OrderPageItem, OrderPrice {
+  /** 是否加密狗授权订单（026）：用户端不支持退款 */
+  dongle?: boolean
+  /** 加密狗编号（加密狗授权订单） */
+  maxlabelDongleId?: number | null
   /** 是否定制订单（014）；普通订单为 null */
   customization?: boolean | null
   /** 定制要求；普通订单为 null */
@@ -325,6 +329,8 @@ export interface OrderCreateReq {
   items: Array<{ skuId: number; count: number; cartId?: number }>
   couponId?: number
   addressId?: number
+  /** 加密狗编号（026：加密狗授权订单必填） */
+  maxlabelDongleId?: number
   /** 必填，本期固定 false（不展示积分） */
   pointStatus: boolean
   /** 本期固定按快递（FR-027a） */

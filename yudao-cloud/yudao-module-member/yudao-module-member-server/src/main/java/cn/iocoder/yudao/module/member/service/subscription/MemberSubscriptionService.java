@@ -26,4 +26,7 @@ public interface MemberSubscriptionService {
 
     void markRefundedByOrderItem(Long orderItemId);
 
+    /** 该订单项是否是该会员最近一期可退款的订阅（只允许退最近一期） */
+    boolean canRollbackByOrderItem(Long orderItemId);
+
 }

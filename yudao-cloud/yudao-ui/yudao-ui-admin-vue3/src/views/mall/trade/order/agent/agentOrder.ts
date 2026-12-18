@@ -74,11 +74,14 @@ export function buildAgentCreateReq(params: {
   paymentMode: AgentPaymentMode
   /** 023：不传 = 不开票 */
   invoice?: InvoiceApplyFields
+  /** 026：加密狗授权订单必填 */
+  maxlabelDongleId?: number
 }): AgentCreateReq {
   return {
     userId: params.userId,
     items: params.items.map((item) => ({ skuId: item.skuId, count: item.count })),
     addressId: params.addressId,
+    maxlabelDongleId: params.maxlabelDongleId,
     userRemark: params.userRemark || undefined,
     payChannelCode: params.paymentMode === 'offline' ? 'offline' : undefined,
     // 051：微信支付链接模式下，服务端在订单落库时生成令牌并返回链接

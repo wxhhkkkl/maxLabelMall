@@ -23,16 +23,23 @@ import cn.iocoder.yudao.module.system.api.social.SocialClientApi;
 import cn.iocoder.yudao.module.system.api.social.SocialUserApi;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
+import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2ClientConstants;
 import jakarta.annotation.Resource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 
+import static cn.iocoder.yudao.framework.common.pojo.CommonResult.error;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
+import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.AUTH_DESKTOP_SESSION_KICKED;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.AUTH_SMS_CAPTCHA_ERROR;
 import static cn.iocoder.yudao.module.member.service.auth.WechatLoginTicketStatusEnum.*;
 import static cn.iocoder.yudao.module.system.enums.sms.SmsSceneEnum.MEMBER_LOGIN;
@@ -74,6 +81,19 @@ public class MemberAuthServiceImplTest extends BaseDbUnitTest {
     private CaptchaApi captchaApi;
     @MockitoBean
     private WechatLoginTicketService wechatLoginTicketService;
+    @MockitoBean
+    private MemberDesktopSessionService desktopSessionService;
+
+    @AfterEach
+    void clearRequestContext() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    private void givenTerminal(String terminal) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("terminal", terminal);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+    }
 
     private static AppAuthSmsSendReqVO buildReqVO(String mobile, Integer scene, String captchaVerification) {
         AppAuthSmsSendReqVO reqVO = new AppAuthSmsSendReqVO();
@@ -412,6 +432,111 @@ public class MemberAuthServiceImplTest extends BaseDbUnitTest {
         authService.abandonWechatScanTicket("t-1");
 
         verify(wechatLoginTicketService).abandon("t-1");
+    }
+
+    // ========== 桌面端单会话（顶号） ==========
+
+    private static OAuth2AccessTokenRespDTO issuedToken(String accessToken, String refreshToken) {
+        return new OAuth2AccessTokenRespDTO()
+                .setUserId(42L).setAccessToken(accessToken).setRefreshToken(refreshToken)
+                .setExpiresTime(LocalDateTime.now().plusHours(1));
+    }
+
+    @Test
+    public void testCompleteWechatScan_desktopClient_registersDesktopSession() {
+        givenTerminal("31");
+        givenWaitingProfileTicket();
+        when(smsCodeApi.useSmsCode(any())).thenReturn(success(true));
+        when(userService.getUserByMobile("13800138000"))
+                .thenReturn(new MemberUserDO().setId(42L).setMobile("13800138000")
+                        .setStatus(CommonStatusEnum.ENABLE.getStatus()));
+        when(socialUserApi.bindSocialUserByOpenid(any())).thenReturn(success("o-1"));
+        givenTokenIssuable();
+
+        authService.completeWechatScan(buildComplete("13800138000", null));
+
+        verify(desktopSessionService).register(42L, "at-1", "rt-1");
+    }
+
+    @Test
+    public void testQueryWechatScanTicket_desktopClient_registersDesktopSession() {
+        givenTerminal("31");
+        WechatLoginTicketBO ticket = buildTicket("t-1", "s-1", COMPLETED.getStatus());
+        ticket.setMemberId(42L);
+        ticket.setAccessToken("at-1");
+        ticket.setRefreshToken("rt-1");
+        when(wechatLoginTicketService.get("t-1")).thenReturn(ticket);
+
+        authService.queryWechatScanTicket("t-1");
+
+        verify(desktopSessionService).register(42L, "at-1", "rt-1");
+    }
+
+    @Test
+    public void testRefreshToken_desktopClient_refreshesDesktopSession() {
+        givenTerminal("31");
+        when(oauth2TokenApi.refreshAccessToken("rt-1", OAuth2ClientConstants.CLIENT_ID_DEFAULT))
+                .thenReturn(success(issuedToken("at-2", "rt-1")));
+        when(desktopSessionService.refreshDesktopSession(42L, "at-2", "rt-1")).thenReturn(true);
+
+        authService.refreshToken("rt-1");
+
+        verify(desktopSessionService).refreshDesktopSession(42L, "at-2", "rt-1");
+        verify(desktopSessionService, never()).register(any(), any(), any());
+        verify(desktopSessionService, never()).updateAccessToken(any(), any(), any());
+    }
+
+    @Test
+    public void testRefreshToken_kickedDesktopRefresh_throwsKickedError() {
+        givenTerminal("31");
+        when(oauth2TokenApi.refreshAccessToken("rt-1", OAuth2ClientConstants.CLIENT_ID_DEFAULT))
+                .thenReturn(success(issuedToken("at-2", "rt-1")));
+        when(desktopSessionService.refreshDesktopSession(42L, "at-2", "rt-1")).thenReturn(false);
+
+        assertServiceException(() -> authService.refreshToken("rt-1"), AUTH_DESKTOP_SESSION_KICKED);
+    }
+
+    @Test
+    public void testRefreshToken_webClient_updatesOnlyMatchingDesktopSession() {
+        givenTerminal("20");
+        when(oauth2TokenApi.refreshAccessToken("rt-1", OAuth2ClientConstants.CLIENT_ID_DEFAULT))
+                .thenReturn(success(issuedToken("at-2", "rt-1")));
+
+        authService.refreshToken("rt-1");
+
+        verify(desktopSessionService).updateAccessToken(42L, "at-2", "rt-1");
+        verify(desktopSessionService, never()).register(any(), any(), any());
+    }
+
+    @Test
+    public void testRefreshToken_kickedDesktop_throwsKickedError() {
+        when(oauth2TokenApi.refreshAccessToken("rt-1", OAuth2ClientConstants.CLIENT_ID_DEFAULT))
+                .thenReturn(error(400, "无效的刷新令牌"));
+        when(desktopSessionService.isKicked("rt-1")).thenReturn(true);
+
+        assertServiceException(() -> authService.refreshToken("rt-1"), AUTH_DESKTOP_SESSION_KICKED);
+    }
+
+    @Test
+    public void testRefreshToken_unknownToken_keepsOriginalError() {
+        when(oauth2TokenApi.refreshAccessToken("rt-1", OAuth2ClientConstants.CLIENT_ID_DEFAULT))
+                .thenReturn(error(400, "无效的刷新令牌"));
+        when(desktopSessionService.isKicked("rt-1")).thenReturn(false);
+
+        ServiceException ex = assertThrows(ServiceException.class, () -> authService.refreshToken("rt-1"));
+        assertEquals(400, ex.getCode());
+        assertEquals("无效的刷新令牌", ex.getMessage());
+    }
+
+    @Test
+    public void testLogout_clearsDesktopSessionWhenItMatches() {
+        when(oauth2TokenApi.removeAccessToken("at-1"))
+                .thenReturn(success(new OAuth2AccessTokenRespDTO().setUserId(42L).setRefreshToken("rt-1")));
+        when(loginLogApi.createLoginLog(any())).thenReturn(success(true));
+
+        authService.logout("at-1");
+
+        verify(desktopSessionService).clearIfMatches(42L, "rt-1");
     }
 
 }

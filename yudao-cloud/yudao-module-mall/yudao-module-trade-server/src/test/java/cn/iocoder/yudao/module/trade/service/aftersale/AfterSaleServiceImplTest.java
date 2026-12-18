@@ -2,6 +2,10 @@ package cn.iocoder.yudao.module.trade.service.aftersale;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi;
+import cn.iocoder.yudao.module.member.api.org.MemberOrgApi;
+import cn.iocoder.yudao.module.member.api.subscription.MemberSubscriptionApi;
 import cn.iocoder.yudao.module.pay.api.refund.PayRefundApi;
 import cn.iocoder.yudao.module.promotion.api.combination.CombinationRecordApi;
 import cn.iocoder.yudao.module.trade.controller.app.aftersale.vo.AppAfterSaleCreateReqVO;
@@ -20,9 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.AGENT_ORDER_AFTER_SALE_NOT_SUPPORTED;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.ENTERPRISE_ORDER_REFUND_NOT_SUPPORTED;
+import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.LICENSE_ORDER_REFUND_NOT_LATEST;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.SUBSCRIPTION_ORDER_REFUND_NOT_SUPPORTED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -55,6 +59,12 @@ public class AfterSaleServiceImplTest extends BaseDbUnitTest {
     private PayRefundApi payRefundApi;
     @MockitoBean
     private CombinationRecordApi combinationRecordApi;
+    @MockitoBean
+    private MemberSubscriptionApi memberSubscriptionApi;
+    @MockitoBean
+    private MemberOrgApi memberOrgApi;
+    @MockitoBean
+    private MemberDongleApi memberDongleApi;
     @MockitoBean
     private TradeOrderProperties tradeOrderProperties;
 
@@ -99,16 +109,104 @@ public class AfterSaleServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    void agentAfterSaleRejectsSelfOrder() {
-        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(
-                item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus()));
-        // 客户自助订单：不能走后台代客售后入口
-        when(tradeOrderQueryService.getOrder(2L)).thenReturn(
-                TradeOrderDO.builder().id(2L).userId(3L).build());
+    void agentAfterSaleAllowsSelfOrder() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        // 客户自助商品订单：后台入口也允许（2026-12-16 扩到所有订单）
+        TradeOrderDO order = TradeOrderDO.builder().id(2L).userId(3L)
+                .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNDELIVERED.getStatus())
+                .payStatus(true).build();
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(order);
+        when(tradeOrderQueryService.getOrder(3L, 2L)).thenReturn(order);
+        when(tradeNoRedisDAO.generate(any())).thenReturn("NO-SELF-AS");
+
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+                () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
+    }
+
+    @Test
+    void agentAfterSaleAllowsEnterpriseOrder() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        // 企业授权订单：此前用户端被拦，后台入口放行
+        TradeOrderDO order = TradeOrderDO.builder().id(2L).userId(3L).maxlabelOrgId(9L)
+                .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNDELIVERED.getStatus())
+                .payStatus(true).build();
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(order);
+        when(tradeOrderQueryService.getOrder(3L, 2L)).thenReturn(order);
+        when(tradeNoRedisDAO.generate(any())).thenReturn("NO-ORG-AS");
+        when(memberOrgApi.canRollbackByOrderItem(1L)).thenReturn(CommonResult.success(true));
+
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+                () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
+    }
+
+    @Test
+    void adminAfterSaleRejectsEnterpriseNonLatestBatch() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        TradeOrderDO order = TradeOrderDO.builder().id(2L).userId(3L).maxlabelOrgId(9L)
+                .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNDELIVERED.getStatus())
+                .payStatus(true).build();
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(order);
+        when(memberOrgApi.canRollbackByOrderItem(1L)).thenReturn(CommonResult.success(false));
 
         ServiceException exception = assertThrows(ServiceException.class,
                 () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
-        assertEquals(AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER.getCode(), exception.getCode());
+        assertEquals(LICENSE_ORDER_REFUND_NOT_LATEST.getCode(), exception.getCode());
+    }
+
+    @Test
+    void agentAfterSaleAllowsSubscriptionOrder() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        // 个人会员订阅订单：此前用户端被拦，后台入口放行
+        TradeOrderDO order = TradeOrderDO.builder().id(2L).userId(3L).maxlabelSubscription(true)
+                .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNDELIVERED.getStatus())
+                .payStatus(true).build();
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(order);
+        when(tradeOrderQueryService.getOrder(3L, 2L)).thenReturn(order);
+        when(tradeNoRedisDAO.generate(any())).thenReturn("NO-SUB-AS");
+        when(memberSubscriptionApi.canRollbackByOrderItem(1L)).thenReturn(CommonResult.success(true));
+
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+                () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
+    }
+
+    @Test
+    void adminAfterSaleRejectsSubscriptionNonLatestPeriod() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        TradeOrderDO order = TradeOrderDO.builder().id(2L).userId(3L).maxlabelSubscription(true)
+                .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNDELIVERED.getStatus())
+                .payStatus(true).build();
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(order);
+        when(memberSubscriptionApi.canRollbackByOrderItem(1L)).thenReturn(CommonResult.success(false));
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
+        assertEquals(LICENSE_ORDER_REFUND_NOT_LATEST.getCode(), exception.getCode());
+    }
+
+    @Test
+    void agentAfterSaleRejectsUnpaidOrder() {
+        TradeOrderItemDO item = item(1L, 2L, 1000, TradeOrderItemAfterSaleStatusEnum.NONE.getStatus());
+        item.setUserId(3L);
+        when(tradeOrderQueryService.getOrderItem(1L)).thenReturn(item);
+        when(tradeOrderQueryService.getOrder(2L)).thenReturn(
+                TradeOrderDO.builder().id(2L).userId(3L).payStatus(false)
+                        .status(cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum.UNPAID.getStatus())
+                        .build());
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> afterSaleService.createAfterSaleByAdmin(9L, request()));
+        assertEquals(cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.AFTER_SALE_CREATE_FAIL_ORDER_STATUS_NO_PAID.getCode(),
+                exception.getCode());
     }
 
     @Test

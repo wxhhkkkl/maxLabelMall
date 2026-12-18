@@ -531,6 +531,42 @@ describe('后台订单详情 —— 发票详情', () => {
   })
 })
 
+describe('后台订单详情 —— 发起售后入口（2026-12-16 扩到所有商品订单和授权订单）', () => {
+  it('客户自助商品订单：已支付且未取消 → 显示入口', async () => {
+    const w = await mountDetail(order({ status: 10, payStatus: true }))
+
+    expect(w.findAll('button').some((b) => b.text() === '代客发起售后')).toBe(true)
+  })
+
+  it('订阅订单与授权订单同样显示入口', async () => {
+    const cases = [
+      { maxlabelSubscription: true },
+      { maxlabelOrgId: 9, enterprise: true }
+    ]
+    for (const over of cases) {
+      const w = await mountDetail(order({ status: 10, payStatus: true, ...over }))
+      expect(
+        w.findAll('button').some((b) => b.text() === '代客发起售后'),
+        JSON.stringify(over)
+      ).toBe(true)
+    }
+  })
+
+  it('未支付 / 已取消订单不显示入口', async () => {
+    const cases = [
+      { status: 0, payStatus: false },
+      { status: 40, payStatus: true }
+    ]
+    for (const over of cases) {
+      const w = await mountDetail(order(over))
+      expect(
+        w.findAll('button').some((b) => b.text() === '代客发起售后'),
+        JSON.stringify(over)
+      ).toBe(false)
+    }
+  })
+})
+
 describe('后台订单详情 —— 修改地址入口（2026-11-17 所有者要求）', () => {
   it('待发货快递单：修改地址在「收货信息」里、紧跟收货地址（不再放顶部操作区）', async () => {
     const w = await mountDetail(order({ status: TradeOrderStatusEnum.UNDELIVERED.status }))

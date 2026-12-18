@@ -130,6 +130,11 @@ public class MaxLabelSubscriptionPlanServiceImpl implements MaxLabelSubscription
     }
 
     @Override
+    public List<AppMaxLabelSubscriptionPlanRespVO> getEnabledDonglePlanListWithProduct() {
+        return buildEnabledPlanListWithProduct(MaxLabelSubscriptionScopeEnum.DONGLE.getScope());
+    }
+
+    @Override
     public AppMaxLabelSubscriptionPlanRespVO getEnterprisePlanDetail(Long skuId) {
         MaxLabelSubscriptionPlanDO plan = planMapper.selectBySkuId(skuId);
         if (plan == null || !Boolean.TRUE.equals(plan.getEnabled())
@@ -142,6 +147,7 @@ public class MaxLabelSubscriptionPlanServiceImpl implements MaxLabelSubscription
             throw exception(MEMBER_SUBSCRIPTION_PLAN_NOT_EXISTS);
         }
         AppMaxLabelSubscriptionPlanRespVO vo = new AppMaxLabelSubscriptionPlanRespVO();
+        vo.setPlanId(plan.getId());
         vo.setSpuId(plan.getSpuId());
         vo.setSkuId(plan.getSkuId());
         vo.setName(spu.getName());
@@ -170,6 +176,7 @@ public class MaxLabelSubscriptionPlanServiceImpl implements MaxLabelSubscription
                 continue;
             }
             AppMaxLabelSubscriptionPlanRespVO vo = new AppMaxLabelSubscriptionPlanRespVO();
+            vo.setPlanId(plan.getId());
             vo.setSpuId(plan.getSpuId());
             vo.setSkuId(plan.getSkuId());
             vo.setName(spu.getName());
@@ -215,6 +222,9 @@ public class MaxLabelSubscriptionPlanServiceImpl implements MaxLabelSubscription
             throw exception(MEMBER_SUBSCRIPTION_PLAN_SCOPE_SPU_MISMATCH);
         }
         if (MaxLabelSubscriptionScopeEnum.PERSONAL.getScope().equals(scope) && enterpriseOnly) {
+            throw exception(MEMBER_SUBSCRIPTION_PLAN_SCOPE_SPU_MISMATCH);
+        }
+        if (MaxLabelSubscriptionScopeEnum.DONGLE.getScope().equals(scope) && enterpriseOnly) {
             throw exception(MEMBER_SUBSCRIPTION_PLAN_SCOPE_SPU_MISMATCH);
         }
     }

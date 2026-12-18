@@ -160,8 +160,13 @@ public interface ErrorCodeConstants {
     ErrorCode ENTERPRISE_ORDER_REFUND_NOT_SUPPORTED = new ErrorCode(1_011_010_003, "企业授权订单不支持退款，如有特殊情况请联系平台处理");
     // 个人会员订阅订单**用户端同样不允许退款**（2026-10-27）：后台人工通道保留
     ErrorCode SUBSCRIPTION_ORDER_REFUND_NOT_SUPPORTED = new ErrorCode(1_011_010_004, "会员订阅订单不支持退款，如有特殊情况请联系平台处理");
+    ErrorCode DONGLE_ORDER_REFUND_NOT_SUPPORTED = new ErrorCode(1_011_010_007, "加密狗授权订单不支持退款，如有特殊情况请联系平台处理");
+    ErrorCode DONGLE_ORDER_SINGLE_ONLY = new ErrorCode(1_011_010_008, "加密狗授权订单需单独下单且数量为 1");
+    ErrorCode DONGLE_ORDER_LOCK_REQUIRED = new ErrorCode(1_011_010_009, "请选择要续费的加密狗");
     // 商品浏览等级（019）：不可见商品的加购 / 结算 / 下单统一提示，不泄露商品存在性
     ErrorCode PRODUCT_SPU_NOT_VISIBLE = new ErrorCode(1_011_010_005, "商品不存在或不可购买");
+    // 授权订单退款权益回滚（2026-12-16）：只允许退最近一期
+    ErrorCode LICENSE_ORDER_REFUND_NOT_LATEST = new ErrorCode(1_011_010_006, "授权订单只能退最近一期，请先处理后续订单或权益变更");
 
     // ========== 印刷定制 1-011-011-000 ==========
     ErrorCode CUSTOMIZATION_MATERIAL_NOT_AVAILABLE = new ErrorCode(1_011_011_000, "该材质不存在或已停用");
@@ -181,7 +186,6 @@ public interface ErrorCodeConstants {
     ErrorCode AGENT_ORDER_PAY_FAIL_STATUS = new ErrorCode(1_011_012_005, "订单当前状态不可发起支付");
     ErrorCode AGENT_ORDER_CANCEL_NOT_SUPPORTED = new ErrorCode(1_011_012_006, "代客订单不支持客户自行取消，请联系客服");
     ErrorCode AGENT_ORDER_AFTER_SALE_NOT_SUPPORTED = new ErrorCode(1_011_012_007, "代客订单不支持客户自助退款，请联系客服处理");
-    ErrorCode AGENT_AFTER_SALE_FAIL_NOT_AGENT_ORDER = new ErrorCode(1_011_012_008, "仅代客订单可由运营代客户发起售后");
     ErrorCode AGENT_ORDER_CUSTOMIZATION_NOT_SUPPORTED = new ErrorCode(1_011_012_009, "印刷定制商品不支持代客下单，请让客户在 C 端使用定制向导");
     ErrorCode AGENT_ORDER_ADDRESS_REQUIRED = new ErrorCode(1_011_012_010, "请选择客户的收货地址；客户没有地址时，请先在 C 端添加");
     ErrorCode AGENT_ORDER_PAY_LINK_INVALID = new ErrorCode(1_011_012_011, "支付链接无效或已失效");

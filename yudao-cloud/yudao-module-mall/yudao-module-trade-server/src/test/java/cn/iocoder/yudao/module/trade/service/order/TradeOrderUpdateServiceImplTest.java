@@ -115,6 +115,8 @@ public class TradeOrderUpdateServiceImplTest extends BaseDbUnitTest {
     @MockitoBean
     private cn.iocoder.yudao.module.member.api.org.MemberOrgApi memberOrgApi;
     @MockitoBean
+    private cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi memberDongleApi;
+    @MockitoBean
     private SocialClientApi socialClientApi;
     @MockitoBean
     private CombinationRecordApi combinationRecordApi;

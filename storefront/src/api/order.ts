@@ -87,6 +87,9 @@ export function buildSettlementQuery(req: TradeOrderInput): string {
 
   if (req.couponId !== undefined) parts.push(`couponId=${encodeURIComponent(req.couponId)}`)
   if (req.addressId !== undefined) parts.push(`addressId=${encodeURIComponent(req.addressId)}`)
+  if (req.maxlabelDongleId !== undefined) {
+    parts.push(`maxlabelDongleId=${encodeURIComponent(req.maxlabelDongleId)}`)
+  }
   // 必填：本期固定不使用积分
   parts.push(`pointStatus=${req.pointStatus === true}`)
   // ⚠️ **刻意不传 deliveryType**：结算时由**服务端按商品判定**本单的配送方式
@@ -122,6 +125,7 @@ export function createOrder(req: TradeOrderInput): Promise<OrderCreateResp> {
     items: req.items,
     couponId: req.couponId,
     addressId: req.addressId,
+    maxlabelDongleId: req.maxlabelDongleId,
     pointStatus: req.pointStatus === true,
     deliveryType: req.deliveryType ?? DELIVERY_TYPE_EXPRESS,
     // 支付渠道（008）：**不传 = 在线支付**，与改动前逐字一致（FR-211）。

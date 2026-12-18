@@ -27,6 +27,7 @@
         <el-select v-model="queryParams.scope" class="!w-160px" clearable placeholder="全部">
           <el-option label="个人" :value="1" />
           <el-option label="企业" :value="2" />
+          <el-option label="加密狗" :value="3" />
         </el-select>
       </el-form-item>
       <el-form-item label="启用" prop="enabled">
@@ -66,8 +67,8 @@
       </el-table-column>
       <el-table-column label="类别" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.scope === 2 ? 'warning' : 'info'">
-            {{ row.scope === 2 ? '企业' : '个人' }}
+          <el-tag :type="row.scope === 2 ? 'warning' : row.scope === 3 ? 'success' : 'info'">
+            {{ row.scope === 2 ? '企业' : row.scope === 3 ? '加密狗' : '个人' }}
           </el-tag>
         </template>
       </el-table-column>

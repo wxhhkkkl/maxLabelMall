@@ -73,6 +73,8 @@ const NEW_PAGE_VIEWS = [
   'AgentPayView',
   // 024：个人中心 · 企业认证（申请 / 待审核 / 已驳回 / 已认证）
   'EnterpriseCertView',
+  // 026：个人中心 · 我的加密狗
+  'MyDongleView',
 ]
 
 /**

@@ -53,6 +53,8 @@ const props = withDefaults(
     cartIds?: number[]
     /** 「再次购买」的条目（`source=reorder` 时使用），见 utils/reorder.ts */
     reorderItems?: Array<{ skuId: number; count: number }>
+    /** 026：加密狗授权订单关联的锁编号 */
+    maxlabelDongleId?: number
   }>(),
   { source: 'product', count: 1, reorderItems: () => [] },
 )
@@ -188,7 +190,12 @@ function buildInput(): TradeOrderInput {
         ? (props.reorderItems ?? []).map((i) => ({ skuId: i.skuId, count: countOf(i.skuId, i.count) }))
         : [{ skuId: props.skuId ?? 0, count: countOf(props.skuId ?? 0, props.count) }]
 
-  return { items, addressId: addressId.value ?? undefined, couponId: couponId.value }
+  return {
+    items,
+    addressId: addressId.value ?? undefined,
+    couponId: couponId.value,
+    maxlabelDongleId: props.maxlabelDongleId,
+  }
 }
 
 /** 先把「来源」的数量记下来（购物车 / 再次购买 / 立即购买），再交给 +/- 覆盖 */

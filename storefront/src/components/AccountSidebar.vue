@@ -36,6 +36,7 @@ const GROUPS = [
   {
     title: '我的权益',
     items: [
+      { to: '/account/dongles', label: '我的加密狗' },
       { to: '/coupon/mine', label: '我的券' },
       { to: '/coupon', label: '领券中心' },
       { to: '/account/points', label: '积分与等级' },

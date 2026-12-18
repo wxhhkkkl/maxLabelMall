@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS `maxlabel_org_license` (
   `source_order_id` bigint NOT NULL COMMENT '来源订单编号',
   `source_order_item_id` bigint NOT NULL COMMENT '来源订单项编号（幂等键）',
   `source_order_no` varchar(64) NOT NULL COMMENT '来源订单号快照（后台展示）',
-  `refunded` bit(1) NOT NULL DEFAULT b'0' COMMENT '来源订单或订单项是否已全额退款（仅标记，不回收）',
+  `refunded` bit(1) NOT NULL DEFAULT b'0' COMMENT '来源订单或订单项是否已全额退款（退款后批次失效并触发回滚）',
+  `folded_by_license_id` bigint NULL DEFAULT NULL COMMENT '折算本批次的授权批次编号（退款回滚时恢复旧批次）',
   `folded_time` datetime NULL DEFAULT NULL COMMENT '折算时间（已并入后续批次；非空 = 不再参与容量/到期/续费起点）',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -153,7 +154,8 @@ grantOrgLicense(orgId, orderItem, plan):
 | 1 席位剩 10 个月，再买 2 席位 × 1 年 | 新行 `seats_total=2`，`(1×10 + 2×12) / 2 = 17` 个月后到期（Q78） |
 | 已过期再买 | 剩余时长 = 0，新行 `start=today`、时长 = 购买周期 |
 | 同一订单项重复回调 | 唯一键冲突 → 不新增 |
-| 订单退款（仅运营后台） | 只打 `refunded=1`；该批次不再参与权益、容量、续费起点；已分配席位不自动撤销 |
+| 订单全额退款（仅运营后台，2026-12-16 起） | 标记 `refunded=1`；恢复被它折算的旧批次；有效容量下降时按最近分配优先撤销超额席位 |
+| 订单部分退款 | 不回滚权益（维持原批次） |
 
 **0 元订单**：沿用 009 —— `payPrice <= 0` 不触发 `updateOrderPaid`；企业计划页同样校验 SKU 价格 > 0。
 
@@ -304,7 +306,7 @@ getCurrent(memberId):
       退出时同事务释放席位；OWNER 不能直接退出（须先转交）
 
 批次：未过期 ──时间─> 已过期        （派生，不改状态列）
-      退款 → refunded=1（不改变周期与席位；仅运营后台可触发）
+      退款 → refunded=1（回滚权益：恢复被折算旧批次 + 撤销超额席位；仅运营后台可触发且只允许退最近一批）
       复购 → folded_time=NOW()（剩余时长已折算进新批次，只留痕）
 
 席位：有效(0) ──撤销──> 已撤销(1) ──重新分配──> 有效(0)

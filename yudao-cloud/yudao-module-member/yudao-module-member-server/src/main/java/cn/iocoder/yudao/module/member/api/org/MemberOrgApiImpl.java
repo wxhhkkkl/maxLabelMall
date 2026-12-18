@@ -36,4 +36,9 @@ public class MemberOrgApiImpl implements MemberOrgApi {
         return success(licenseService.getSeatTotal(orgId));
     }
 
+    @Override
+    public CommonResult<Boolean> canRollbackByOrderItem(Long orderItemId) {
+        return success(licenseService.canRollbackByOrderItem(orderItemId));
+    }
+
 }

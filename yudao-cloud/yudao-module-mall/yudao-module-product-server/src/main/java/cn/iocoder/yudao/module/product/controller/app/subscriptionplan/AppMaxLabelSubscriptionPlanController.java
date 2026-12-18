@@ -30,4 +30,10 @@ public class AppMaxLabelSubscriptionPlanController {
         return success(planService.getEnabledPlanListWithProduct());
     }
 
+    @GetMapping("/dongle/list")
+    @Operation(summary = "获得加密狗授权周期列表")
+    public CommonResult<List<AppMaxLabelSubscriptionPlanRespVO>> getDonglePlanList() {
+        return success(planService.getEnabledDonglePlanListWithProduct());
+    }
+
 }

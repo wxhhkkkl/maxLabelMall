@@ -16,6 +16,7 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.number.MoneyUtils;
 import cn.iocoder.yudao.module.member.api.address.MemberAddressApi;
 import cn.iocoder.yudao.module.member.api.address.dto.MemberAddressRespDTO;
+import cn.iocoder.yudao.module.member.api.dongle.MemberDongleApi;
 import cn.iocoder.yudao.module.member.api.org.MemberOrgApi;
 import cn.iocoder.yudao.module.member.api.org.dto.MemberOrgRespDTO;
 import cn.iocoder.yudao.module.pay.api.order.PayOrderApi;
@@ -152,6 +153,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
     @Resource
     private MemberOrgApi memberOrgApi;
     @Resource
+    private MemberDongleApi memberDongleApi;
+    @Resource
     public SocialClientApi socialClientApi;
     @Resource
     public PayRefundApi payRefundApi;
@@ -175,6 +178,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
         TradePriceCalculateRespBO calculateRespBO = calculatePrice(userId, settlementReqVO);
         // 2.1 企业商品：非企业管理员不允许结算（避免价格泄露）
         validateEnterpriseSettlement(userId, calculateRespBO.getItems());
+        // 2.2 加密狗授权商品：校验锁归属/状态与单独下单规则
+        validateDongleSettlement(userId, settlementReqVO, calculateRespBO.getItems());
 
         // 3. 拼接返回
         AppTradeOrderSettlementRespVO respVO = TradeOrderConvert.INSTANCE.convert(calculateRespBO, address);
@@ -265,6 +270,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
         markSubscriptionOrder(order, orderItems);
         // 1.4 企业订单：买家必须是企业 OWNER/ADMIN、必须用企业抬头，并快照企业
         validateEnterpriseOrder(userId, createReqVO, orderItems, order);
+        // 1.5 加密狗授权订单：单独下单、数量 1、锁归属/状态正常，并快照加密狗
+        validateDongleOrder(userId, createReqVO, orderItems, order);
 
         // 2. 订单创建前的逻辑
         tradeOrderHandlers.forEach(handler -> handler.beforeOrderCreate(order, orderItems));
@@ -401,6 +408,51 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
                 && MaxLabelSubscriptionScopeEnum.ENTERPRISE.getScope().equals(plan.getScope());
     }
 
+    private boolean isDonglePlan(Long skuId) {
+        ProductSubscriptionPlanRespDTO plan = productSubscriptionPlanApi.getBySkuId(skuId).getCheckedData();
+        return plan != null && Boolean.TRUE.equals(plan.getEnabled())
+                && MaxLabelSubscriptionScopeEnum.DONGLE.getScope().equals(plan.getScope());
+    }
+
+    private void validateDongleSettlement(Long userId, AppTradeOrderSettlementReqVO reqVO,
+                                          List<TradePriceCalculateRespBO.OrderItem> items) {
+        if (items == null || items.stream().noneMatch(item -> isDonglePlan(item.getSkuId()))) {
+            return;
+        }
+        long dongleCount = items.stream().filter(item -> isDonglePlan(item.getSkuId())).count();
+        if (items.size() != 1 || dongleCount != 1) {
+            throw exception(DONGLE_ORDER_SINGLE_ONLY);
+        }
+        Integer count = items.get(0).getCount();
+        if (count == null || count != 1) {
+            throw exception(DONGLE_ORDER_SINGLE_ONLY);
+        }
+        if (reqVO.getMaxlabelDongleId() == null) {
+            throw exception(DONGLE_ORDER_LOCK_REQUIRED);
+        }
+        memberDongleApi.getForMember(reqVO.getMaxlabelDongleId(), userId).getCheckedData();
+    }
+
+    private void validateDongleOrder(Long userId, AppTradeOrderCreateReqVO reqVO,
+                                     List<TradeOrderItemDO> orderItems, TradeOrderDO order) {
+        if (orderItems == null || orderItems.stream().noneMatch(item -> isDonglePlan(item.getSkuId()))) {
+            return;
+        }
+        long dongleCount = orderItems.stream().filter(item -> isDonglePlan(item.getSkuId())).count();
+        if (orderItems.size() != 1 || dongleCount != 1) {
+            throw exception(DONGLE_ORDER_SINGLE_ONLY);
+        }
+        Integer count = orderItems.get(0).getCount();
+        if (count == null || count != 1) {
+            throw exception(DONGLE_ORDER_SINGLE_ONLY);
+        }
+        if (reqVO.getMaxlabelDongleId() == null) {
+            throw exception(DONGLE_ORDER_LOCK_REQUIRED);
+        }
+        memberDongleApi.getForMember(reqVO.getMaxlabelDongleId(), userId).getCheckedData();
+        order.setMaxlabelDongleId(reqVO.getMaxlabelDongleId());
+    }
+
     private boolean isPersonalSubscriptionPlan(Long skuId) {
         ProductSubscriptionPlanRespDTO plan = productSubscriptionPlanApi.getBySkuId(skuId).getCheckedData();
         return plan != null && Boolean.TRUE.equals(plan.getEnabled())
@@ -502,7 +554,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
 
         // 4.1 企业授权 / 个人会员订阅是纯虚拟授权：没有发货动作，支付成功即完成。
         //     混买实物时 deliveryType 不会是 VIRTUAL，仍走原发货流程。
-        if ((order.getMaxlabelOrgId() != null || Boolean.TRUE.equals(order.getMaxlabelSubscription()))
+        if ((order.getMaxlabelOrgId() != null || Boolean.TRUE.equals(order.getMaxlabelSubscription())
+                || order.getMaxlabelDongleId() != null)
                 && Objects.equals(order.getDeliveryType(), DeliveryTypeEnum.VIRTUAL.getType())) {
             tradeOrderMapper.updateById(new TradeOrderDO().setId(id)
                     .setStatus(TradeOrderStatusEnum.COMPLETED.getStatus())
@@ -1186,7 +1239,7 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
         // 1.2 执行 TradeOrderHandler 的后置处理
         TradeOrderItemDO orderItem = tradeOrderItemMapper.selectById(id);
         TradeOrderDO order = tradeOrderMapper.selectById(orderItem.getOrderId());
-        tradeOrderHandlers.forEach(handler -> handler.afterCancelOrderItem(order, orderItem));
+        tradeOrderHandlers.forEach(handler -> handler.afterAfterSaleSuccess(order, orderItem, refundPrice));
 
         // 2.1 更新订单的退款金额、积分
         Integer orderRefundPrice = order.getRefundPrice() + refundPrice;

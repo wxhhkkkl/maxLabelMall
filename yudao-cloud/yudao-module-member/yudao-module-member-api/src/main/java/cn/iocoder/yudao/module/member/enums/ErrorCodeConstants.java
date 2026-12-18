@@ -23,6 +23,7 @@ public interface ErrorCodeConstants {
     ErrorCode AUTH_SOCIAL_USER_NOT_FOUND = new ErrorCode(1_004_003_005, "登录失败，解析不到三方登录信息");
     ErrorCode AUTH_MOBILE_USED = new ErrorCode(1_004_003_007, "手机号已经被使用");
     ErrorCode AUTH_SMS_CAPTCHA_ERROR = new ErrorCode(1_004_003_008, "图形验证码校验未通过，请重新验证");
+    ErrorCode AUTH_DESKTOP_SESSION_KICKED = new ErrorCode(1_004_003_009, "账号已在其他设备登录");
 
     // ========== 用户收件地址 1-004-004-000 ==========
     ErrorCode ADDRESS_NOT_EXISTS = new ErrorCode(1_004_004_000, "用户收件地址不存在");
@@ -156,5 +157,24 @@ public interface ErrorCodeConstants {
     ErrorCode LICENSE_GRANT_SEATS_IN_USE = new ErrorCode(1_004_019_012, "该企业还有 {} 个席位已分配，请先在企业管理里撤销席位分配再撤回");
     ErrorCode LICENSE_GRANT_REVOKE_CONFLICT = new ErrorCode(1_004_019_013, "这笔赠送之后的权益已发生变化，无法撤回");
     ErrorCode LICENSE_GRANT_REVOKE_REASON_REQUIRED = new ErrorCode(1_004_019_014, "请填写撤回理由");
+
+    //========== MaxLabel 加密狗 1-004-021-000 ==========
+    ErrorCode MEMBER_DONGLE_LOCK_NO_INVALID = new ErrorCode(1_004_021_000, "锁号格式不正确（仅支持字母/数字，1~64 位）");
+    ErrorCode MEMBER_DONGLE_LOCK_NO_EXISTS = new ErrorCode(1_004_021_001, "锁号已存在");
+    ErrorCode MEMBER_DONGLE_NOT_EXISTS = new ErrorCode(1_004_021_002, "加密狗不存在");
+    ErrorCode MEMBER_DONGLE_STATUS_INVALID = new ErrorCode(1_004_021_003, "加密狗状态不合法");
+    ErrorCode MEMBER_DONGLE_DISABLED = new ErrorCode(1_004_021_004, "加密狗已停用或挂失，不能执行该操作");
+    ErrorCode MEMBER_DONGLE_NOT_BOUND = new ErrorCode(1_004_021_005, "加密狗未绑定客户");
+    ErrorCode MEMBER_DONGLE_NOT_OWNER = new ErrorCode(1_004_021_006, "加密狗不属于当前客户");
+    ErrorCode MEMBER_DONGLE_TIME_RANGE_INVALID = new ErrorCode(1_004_021_007, "结束时间必须晚于开始时间");
+    ErrorCode MEMBER_DONGLE_REASON_REQUIRED = new ErrorCode(1_004_021_008, "请填写原因");
+    ErrorCode MEMBER_DONGLE_PERIOD_INVALID = new ErrorCode(1_004_021_009, "授权周期不合法");
+    ErrorCode MEMBER_DONGLE_GRANT_MODE_INVALID = new ErrorCode(1_004_021_010, "授权方式不合法");
+    ErrorCode MEMBER_DONGLE_REFUND_NOT_LATEST = new ErrorCode(1_004_021_011, "仅支持回滚该锁最近一笔未退款授权");
+    ErrorCode MEMBER_DONGLE_REFUND_ALREADY = new ErrorCode(1_004_021_012, "该笔授权已退款");
+    ErrorCode MEMBER_DONGLE_ALERT_NOT_FOUND = new ErrorCode(1_004_021_013, "告警不存在");
+    ErrorCode MEMBER_DONGLE_ALERT_ALREADY_HANDLED = new ErrorCode(1_004_021_014, "告警已处理，不能重复操作");
+    ErrorCode MEMBER_DONGLE_ORDER_SINGLE_ONLY = new ErrorCode(1_004_021_015, "加密狗授权订单需单独下单且数量为 1");
+    ErrorCode MEMBER_DONGLE_ORDER_LOCK_REQUIRED = new ErrorCode(1_004_021_016, "请选择要续费的加密狗");
 
 }

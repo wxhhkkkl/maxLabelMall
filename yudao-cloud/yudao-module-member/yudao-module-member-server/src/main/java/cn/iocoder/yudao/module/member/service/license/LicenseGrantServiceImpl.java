@@ -124,7 +124,7 @@ public class LicenseGrantServiceImpl implements LicenseGrantService {
         int months = validateMonths(reqVO.getMonths());
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime currentEnd = subscriptionMapper.selectListByMemberId(reqVO.getTargetId()).stream()
+        LocalDateTime currentEnd = subscriptionMapper.selectNonRefundedListByMemberId(reqVO.getTargetId()).stream()
                 .map(MemberSubscriptionDO::getEndTime).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
         long remainingDays = remainingDays(currentEnd, now);

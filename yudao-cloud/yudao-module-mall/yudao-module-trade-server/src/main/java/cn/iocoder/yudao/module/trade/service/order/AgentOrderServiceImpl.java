@@ -100,6 +100,7 @@ public class AgentOrderServiceImpl implements AgentOrderService {
         createReqVO.setPointStatus(false);
         createReqVO.setDeliveryType(settlement.getDeliveryType());
         createReqVO.setAddressId(settlement.getAddress() != null ? settlement.getAddress().getId() : null);
+        createReqVO.setMaxlabelDongleId(reqVO.getMaxlabelDongleId());
         createReqVO.setRemark(reqVO.getUserRemark());
         createReqVO.setPayChannelCode(reqVO.getPayChannelCode());
         // 023：开票申请原样交给 createOrder0 —— 与订单同一事务落库、校验由 InvoiceValidator 裁决
@@ -226,6 +227,7 @@ public class AgentOrderServiceImpl implements AgentOrderService {
         settlementReqVO.setCouponId(null);
         settlementReqVO.setPointStatus(false);
         settlementReqVO.setAddressId(reqVO.getAddressId());
+        settlementReqVO.setMaxlabelDongleId(reqVO.getMaxlabelDongleId());
         return settlementReqVO;
     }
 
@@ -235,6 +237,7 @@ public class AgentOrderServiceImpl implements AgentOrderService {
         settlementReqVO.setCouponId(null);
         settlementReqVO.setPointStatus(false);
         settlementReqVO.setAddressId(reqVO.getAddressId());
+        settlementReqVO.setMaxlabelDongleId(reqVO.getMaxlabelDongleId());
         return settlementReqVO;
     }
 

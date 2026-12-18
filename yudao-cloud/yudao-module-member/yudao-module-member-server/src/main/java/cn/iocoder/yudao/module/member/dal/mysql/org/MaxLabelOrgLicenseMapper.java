@@ -28,6 +28,20 @@ public interface MaxLabelOrgLicenseMapper extends BaseMapperX<MaxLabelOrgLicense
                 .orderByAsc(MaxLabelOrgLicenseDO::getEndTime));
     }
 
+    default List<MaxLabelOrgLicenseDO> selectListByOrderId(Long orderId) {
+        return selectList(MaxLabelOrgLicenseDO::getSourceOrderId, orderId);
+    }
+
+    /** 企业最近一条未退款批次（按创建顺序，用于「只允许退最近一期」判断） */
+    default MaxLabelOrgLicenseDO selectLatestNonRefundedByOrgId(Long orgId) {
+        return selectOne(new LambdaQueryWrapperX<MaxLabelOrgLicenseDO>()
+                .eq(MaxLabelOrgLicenseDO::getOrgId, orgId)
+                .eq(MaxLabelOrgLicenseDO::getRefunded, false)
+                .orderByDesc(MaxLabelOrgLicenseDO::getCreateTime)
+                .orderByDesc(MaxLabelOrgLicenseDO::getId)
+                .last("LIMIT 1"));
+    }
+
     default List<MaxLabelOrgLicenseDO> selectUnexpiredListByOrgId(Long orgId, LocalDateTime now) {
         return selectList(new LambdaQueryWrapperX<MaxLabelOrgLicenseDO>()
                 .eq(MaxLabelOrgLicenseDO::getOrgId, orgId)
@@ -63,7 +77,35 @@ public interface MaxLabelOrgLicenseMapper extends BaseMapperX<MaxLabelOrgLicense
                 .gt(MaxLabelOrgLicenseDO::getEndTime, now)
                 .eq(MaxLabelOrgLicenseDO::getRefunded, false)
                 .isNull(MaxLabelOrgLicenseDO::getFoldedTime)
-                .set(MaxLabelOrgLicenseDO::getFoldedTime, now));
+                .set(MaxLabelOrgLicenseDO::getFoldedTime, now)
+                .set(MaxLabelOrgLicenseDO::getFoldedByLicenseId, excludeId));
+    }
+
+    /** 退款回滚：恢复被该批次折算的旧批次 */
+    default int updateUnfoldedByFoldedBy(Long foldedByLicenseId) {
+        return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<MaxLabelOrgLicenseDO>()
+                .eq(MaxLabelOrgLicenseDO::getFoldedByLicenseId, foldedByLicenseId)
+                .set(MaxLabelOrgLicenseDO::getFoldedTime, null)
+                .set(MaxLabelOrgLicenseDO::getFoldedByLicenseId, null));
+    }
+
+    /** 兼容 055 之前折算、没有 folded_by_license_id 的旧数据：按创建时间找最近一条被折算批次 */
+    default MaxLabelOrgLicenseDO selectLatestFoldedBefore(Long orgId, LocalDateTime createTime) {
+        return selectOne(new LambdaQueryWrapperX<MaxLabelOrgLicenseDO>()
+                .eq(MaxLabelOrgLicenseDO::getOrgId, orgId)
+                .eq(MaxLabelOrgLicenseDO::getRefunded, false)
+                .isNotNull(MaxLabelOrgLicenseDO::getFoldedTime)
+                .lt(MaxLabelOrgLicenseDO::getCreateTime, createTime)
+                .orderByDesc(MaxLabelOrgLicenseDO::getFoldedTime)
+                .orderByDesc(MaxLabelOrgLicenseDO::getId)
+                .last("LIMIT 1"));
+    }
+
+    default int updateUnfoldedById(Long id) {
+        return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<MaxLabelOrgLicenseDO>()
+                .eq(MaxLabelOrgLicenseDO::getId, id)
+                .set(MaxLabelOrgLicenseDO::getFoldedTime, null)
+                .set(MaxLabelOrgLicenseDO::getFoldedByLicenseId, null));
     }
 
     default PageResult<MaxLabelOrgLicenseDO> selectPageByOrgId(Long orgId, PageParam pageParam) {

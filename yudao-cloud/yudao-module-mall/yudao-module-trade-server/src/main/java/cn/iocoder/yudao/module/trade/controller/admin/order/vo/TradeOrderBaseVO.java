@@ -34,6 +34,8 @@ public class TradeOrderBaseVO {
 
     @Schema(description = "代客下单的后台用户编号；NULL = 客户自助", example = "1")
     private Long agentUserId;
+    @Schema(description = "加密狗编号（加密狗授权订单快照）", example = "1")
+    private Long maxlabelDongleId;
 
     @Schema(description = "用户 IP", requiredMode = Schema.RequiredMode.REQUIRED, example = "127.0.0.1")
     private String userIp;

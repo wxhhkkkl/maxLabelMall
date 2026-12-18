@@ -61,6 +61,9 @@ DEFAULTS = {
     'oaMeetingRoomBookingReminderJob': ('OA 会议室预订提醒 Job', '0 * * * * ?'),
     'imRtcCallCleanupJob': ('IM 僵尸通话清理 Job', '0 * * * * ?'),
     'imRtcParticipantTimeoutJob': ('IM 通话参与者超时 Job', '0 * * * * ?'),
+    # 026 加密狗离线授权：到期/刷新超时扫描（建议每日）+ Virbox 同步失败重试（建议每小时）
+    'maxLabelDongleScanJob': ('加密狗到期与刷新超时扫描 Job', '0 0 1 * * ?'),
+    'maxLabelDongleRetrySyncJob': ('加密狗 Virbox 同步失败重试 Job', '0 5 * * * ?'),
     # ⚠️ 上游种子写的是 iotDeviceOfflineCheckJob / iotOtaUpgradeJob，
     #    但代码里 @XxlJob 实际是下面这两个名字 —— 以代码为准。
     'deviceOfflineCheckJob': ('IoT 设备离线检查 Job', '0 * * * * ?'),
